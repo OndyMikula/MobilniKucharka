@@ -1,8 +1,7 @@
-﻿using System.Globalization;
+﻿using MobilniKucharka.Classes.Navigation;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
-using MobilniKucharka.Classes.Navigation;
-using MobilniKucharka.Services;
 
 namespace MobilniKucharka.Services.Feedback
 {
@@ -53,7 +52,11 @@ namespace MobilniKucharka.Services.Feedback
         private static void Add(StringBuilder sb, string label, Func<string> getValue)
         {
             try { sb.AppendLine($"{label}: {getValue()}"); }
-            catch { sb.AppendLine($"{label}: ?"); }
+            catch (Exception ex)
+            {
+                AppLog.WriteWarn(AppErrorCodes.DeviceInfo, "DeviceInfo", $"{label} unavailable: {ex.GetType().Name}");
+                sb.AppendLine($"{label}: ?");
+            }
         }
     }
 }

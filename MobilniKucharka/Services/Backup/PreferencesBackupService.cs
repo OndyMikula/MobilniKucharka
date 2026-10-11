@@ -80,11 +80,11 @@ namespace MobilniKucharka.Services.Backup
 
             string theme = Preferences.Default.Get("AppTheme", "Podle systému");
             Application.Current?.UserAppTheme = theme switch
-                {
-                    "Světlý" => AppTheme.Light,
-                    "Tmavý" => AppTheme.Dark,
-                    _ => AppTheme.Unspecified
-                };
+            {
+                "Světlý" => AppTheme.Light,
+                "Tmavý" => AppTheme.Dark,
+                _ => AppTheme.Unspecified
+            };
         }
 
         public static bool IsPreferencesEntry(string entryName) =>

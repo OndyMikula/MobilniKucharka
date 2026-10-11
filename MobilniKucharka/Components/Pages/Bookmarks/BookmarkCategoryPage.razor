@@ -107,6 +107,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.UiBookmark, "BookmarkCategory", "bookmark recipes failed to load", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Recepty se nepodařilo načíst.")}\n{Tr("Detail")}: {ex.Message}", "OK");
             _recipes = [];
         }

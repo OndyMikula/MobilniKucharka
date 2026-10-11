@@ -150,8 +150,9 @@
         {
             _nameSuggestions = await App.Database.GetAllProductNameSuggestionsAsync();
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.DbShopping, "ShoppingList", "ingredient suggestions failed to load", ex);
             _nameSuggestions = [];
         }
     }
@@ -471,8 +472,9 @@
         {
             await JSRuntime.InvokeVoidAsync("mkNavigateBack");
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "ShoppingList", $"mkNavigateBack failed: {ex.Message}");
             NavigationManager.NavigateTo("/shopping-list");
         }
     }

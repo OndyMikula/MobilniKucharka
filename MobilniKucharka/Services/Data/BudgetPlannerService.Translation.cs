@@ -4,7 +4,6 @@ using MobilniKucharka.Services.Recipes;
 using MobilniKucharka.Services.Utilities;
 using MobilniKucharka.Translation;
 using MobilniKucharka.Translation.Content;
-using System.Diagnostics;
 
 namespace MobilniKucharka.Services.Data
 {
@@ -142,7 +141,7 @@ namespace MobilniKucharka.Services.Data
             string? translated = await TranslationService.TranslateAsync(sourceText, toLang, fromLang);
             if (string.IsNullOrWhiteSpace(translated))
             {
-                Debug.WriteLine($"[Translate] Pole '{fieldName}' receptu {recipeId} se nepodařilo přeložit - zobrazuje se originál.");
+                AppLog.WriteWarn(AppErrorCodes.DbTranslation, "Translate", $"field '{fieldName}' of recipe {recipeId} not translated, showing original");
                 return sourceText;
             }
 
@@ -160,14 +159,22 @@ namespace MobilniKucharka.Services.Data
             if (!string.IsNullOrWhiteSpace(recipe.DescriptionLanguage) && recipe.DescriptionLanguage != currentLang)
             {
                 string? cachedDesc = await GetTranslationCacheAsync(recipe.Id, "DescriptionText", currentLang);
-                if (cachedDesc != null && IsEchoOfSource(cachedDesc, recipe.DescriptionText)) cachedDesc = null;
+                if (cachedDesc != null && IsEchoOfSource(cachedDesc, recipe.DescriptionText))
+                {
+                    AppLog.WriteWarn(AppErrorCodes.DeepLEcho, "Translate", $"cached description of recipe {recipe.Id} is an echo, retranslating");
+                    cachedDesc = null;
+                }
                 descText = cachedDesc ?? await TranslateFieldForDisplayAsync(recipe.Id, "DescriptionText", recipe.DescriptionText, recipe.DescriptionLanguage, currentLang);
             }
 
             if (!string.IsNullOrWhiteSpace(recipe.ContentLanguage) && recipe.ContentLanguage != currentLang)
             {
                 string? cachedIngr = await GetTranslationCacheAsync(recipe.Id, "IngredientsRaw", currentLang);
-                if (cachedIngr != null && IsEchoOfSource(cachedIngr, recipe.IngredientsRaw)) cachedIngr = null;
+                if (cachedIngr != null && IsEchoOfSource(cachedIngr, recipe.IngredientsRaw))
+                {
+                    AppLog.WriteWarn(AppErrorCodes.DeepLEcho, "Translate", $"cached ingredients of recipe {recipe.Id} are an echo, retranslating");
+                    cachedIngr = null;
+                }
                 ingrText = cachedIngr ?? await TranslateFieldForDisplayAsync(recipe.Id, "IngredientsRaw", recipe.IngredientsRaw, recipe.ContentLanguage, currentLang);
             }
 

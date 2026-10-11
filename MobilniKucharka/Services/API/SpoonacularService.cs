@@ -1,9 +1,7 @@
 ﻿using MobilniKucharka.Classes.Recipe;
-using MobilniKucharka.Services;
 using MobilniKucharka.Services.Recipes;
 using SQLite;
 using System.Text.Json;
-using static Android.App.DownloadManager;
 
 namespace MobilniKucharka.Services.API
 {
@@ -25,12 +23,17 @@ namespace MobilniKucharka.Services.API
                 return cached;
             }
 
-            if (!SpoonacularQuotaService.HasSearchQuota()) return null;
+            if (!SpoonacularQuotaService.HasSearchQuota())
+            {
+                AppLog.WriteWarn(AppErrorCodes.SpoonacularQuota, "Spoonacular", "recipe detail skipped, daily quota low");
+                return null;
+            }
 
             string url = $"https://api.spoonacular.com/recipes/{spoonacularId}/information?apiKey={ApiKey}&includeNutrition=true";
             try
             {
-                var response = await _httpClient.GetAsync(url);
+                // Bez opakování: každé volání stojí sdílenou denní kvótu
+                using var response = await LoggedHttp.GetAsync(_httpClient, "Spoonacular", url, failureCode: AppErrorCodes.SpoonacularHttp, retry: false);
                 SpoonacularQuotaService.UpdateFromResponseHeaders(response);
 
                 if (!response.IsSuccessStatusCode)
@@ -38,9 +41,8 @@ namespace MobilniKucharka.Services.API
                     return null;
                 }
 
-                var contentString = await response.Content.ReadAsStringAsync();
-
-                if (string.IsNullOrWhiteSpace(contentString))
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "Spoonacular");
+                if (contentString == null)
                 {
                     return null;
                 }
@@ -74,8 +76,7 @@ namespace MobilniKucharka.Services.API
                         : 0,
                     EquipmentJson = "[]",
                     DietaryFlagsJson = ExtractDiets(data),
-                    // Spoonacular dává skutečné vybavení podle kroku (přesnější než hádání z textu) -
-                    // heuristika z textu jen jako záložní varianta, kdyby data chyběla.
+                    // Skutečné vybavení ze Spoonacularu, heuristika z textu jen jako záloha
                     RequiredEquipment = spoonacularEquipment.Count > 0
                         ? spoonacularEquipment
                         : RequiredEquipmentAnalysisService.InferRequiredEquipment(string.Join(" ", JsonSerializer.Deserialize<List<string>>(stepsJson) ?? []))
@@ -84,12 +85,9 @@ namespace MobilniKucharka.Services.API
                 await _db.InsertAsync(recipe);
                 return recipe;
             }
-            catch (JsonException)
+            catch (Exception ex)
             {
-                return null;
-            }
-            catch (Exception)
-            {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.SpoonacularJson, "Spoonacular", $"recipe {spoonacularId} failed", ex);
                 return null;
             }
         }
@@ -99,20 +97,23 @@ namespace MobilniKucharka.Services.API
         // dotáhnou (a rovnou uloží do DB, viz GetRecipeWithCacheAsync) až po výběru receptu.
         public static async Task<List<ExternalRecipeSearchResult>> SearchRecipesAsync(string query, string? diet, CancellationToken cancellationToken)
         {
-            if (!SpoonacularQuotaService.HasSearchQuota()) return [];
+            if (!SpoonacularQuotaService.HasSearchQuota())
+            {
+                AppLog.WriteWarn(AppErrorCodes.SpoonacularQuota, "Spoonacular", "search skipped, daily quota low");
+                return [];
+            }
 
             string dietParam = string.IsNullOrWhiteSpace(diet) ? "" : $"&diet={Uri.EscapeDataString(diet)}";
             string url = $"https://api.spoonacular.com/recipes/complexSearch?apiKey={ApiKey}&query={Uri.EscapeDataString(query)}&number=100{dietParam}";
 
             try
             {
-                var response = await _httpClient.GetAsync(url, cancellationToken);
+                using var response = await LoggedHttp.GetAsync(_httpClient, "Spoonacular", url, AppErrorCodes.SpoonacularHttp, retry: false, cancellationToken: cancellationToken);
                 SpoonacularQuotaService.UpdateFromResponseHeaders(response);
                 if (!response.IsSuccessStatusCode) return [];
 
-                var contentString = await response.Content.ReadAsStringAsync(cancellationToken);
-                if (string.IsNullOrWhiteSpace(contentString) || !contentString.TrimStart().StartsWith('{'))
-                    return [];
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "Spoonacular", cancellationToken);
+                if (contentString == null) return [];
 
                 var root = JsonSerializer.Deserialize<JsonElement>(contentString);
                 if (!root.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
@@ -133,10 +134,11 @@ namespace MobilniKucharka.Services.API
             }
             catch (OperationCanceledException)
             {
-                throw; // ať volající (RecipeSearchService/SearchPage) pozná rozdíl mezi timeoutem a "nic se nenašlo"
+                throw; // ať volající pozná rozdíl mezi timeoutem a "nic se nenašlo"
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.SpoonacularJson, "Spoonacular", "search parse failed", ex);
                 return [];
             }
         }
@@ -152,7 +154,7 @@ namespace MobilniKucharka.Services.API
                         return n.GetProperty("amount").GetDouble();
                 }
             }
-            catch { }
+            catch (Exception ex) { AppLog.WriteError(AppErrorCodes.SpoonacularJson, "Spoonacular", "extract failed", ex); }
             return 0;
         }
 
@@ -171,7 +173,7 @@ namespace MobilniKucharka.Services.API
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { AppLog.WriteError(AppErrorCodes.SpoonacularJson, "Spoonacular", "extract failed", ex); }
             return JsonSerializer.Serialize(stepsList);
         }
 
@@ -215,7 +217,7 @@ namespace MobilniKucharka.Services.API
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { AppLog.WriteError(AppErrorCodes.SpoonacularJson, "Spoonacular", "extract failed", ex); }
             return [.. found];
         }
 
@@ -262,7 +264,7 @@ namespace MobilniKucharka.Services.API
                     lines.Add(string.IsNullOrWhiteSpace(amountText) ? name : $"{name}|{amountText}");
                 }
             }
-            catch { }
+            catch (Exception ex) { AppLog.WriteError(AppErrorCodes.SpoonacularJson, "Spoonacular", "extract failed", ex); }
             return string.Join("\n", lines);
         }
 
@@ -292,7 +294,7 @@ namespace MobilniKucharka.Services.API
                 if (root.GetProperty("glutenFree").GetBoolean()) dietsList.Add("GlutenFree");
                 if (root.GetProperty("dairyFree").GetBoolean()) dietsList.Add("DairyFree");
             }
-            catch { }
+            catch (Exception ex) { AppLog.WriteError(AppErrorCodes.SpoonacularJson, "Spoonacular", "extract failed", ex); }
             return JsonSerializer.Serialize(dietsList);
         }
     }

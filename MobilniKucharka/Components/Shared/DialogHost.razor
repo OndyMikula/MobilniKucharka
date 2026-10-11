@@ -158,8 +158,9 @@
                     StateHasChanged();
                 });
             }
-            catch
+            catch (Exception ex)
             {
+                AppLog.WriteWarn(AppErrorCodes.UiJs, "DialogHost", $"closing dialog failed: {ex.GetType().Name}");
             }
             _gate.Release();
         }
@@ -174,8 +175,9 @@
         {
             await _inputRef.FocusAsync();
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "DialogHost", $"input focus failed: {ex.GetType().Name}");
         }
     }
 

@@ -185,8 +185,9 @@
         {
             await JSRuntime.InvokeVoidAsync("setAppTheme", jsTheme);
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiTheme, "Settings", $"setAppTheme failed: {ex.Message}");
         }
     }
 
@@ -277,7 +278,8 @@
         catch (Exception ex)
         {
             _showBackupOverlay = false;
-            await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Uložení se nepodařilo")}: {ex.Message}", "OK");
+            AppLog.WriteError(AppErrorCodes.BackupImport, "Settings", "backup restore failed", ex);
+            await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Načtení se nepodařilo")}: {ex.Message}", "OK");
         }
     }
 
@@ -344,6 +346,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.ShareIo, "Settings", "recipe file import failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Import se nepodařil")}: {ex.Message}", "OK");
         }
     }

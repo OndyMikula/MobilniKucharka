@@ -1,3 +1,4 @@
+using MobilniKucharka.Services;
 using System.Text;
 using System.Text.Json;
 
@@ -12,6 +13,8 @@ namespace MobilniKucharka.Translation.UI
 
         private static readonly Dictionary<string, string> _aliases = [];
         private static bool _isLoaded = false;
+
+        private static bool _mojibakeWarned;
 
         // Zavolej jednou při startu aplikace (viz App.xaml.cs). Dokud nedoběhne, Tr() jede na fallbacku
         // (vrací český text) - žádný pád, jen krátké okno bez překladu hned po studeném startu.
@@ -35,9 +38,9 @@ namespace MobilniKucharka.Translation.UI
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // Soubor ještě nemusí existovat (první spuštění po zavedení téhle funkce) - OK.
+                AppLog.WriteError(AppErrorCodes.TranslatorLoad, "UiTranslator", "ui_translations_en.json failed to load", ex);
             }
 
             _isLoaded = true;
@@ -103,8 +106,14 @@ namespace MobilniKucharka.Translation.UI
                 string decoded = Encoding.UTF8.GetString(bytes);
                 return string.IsNullOrWhiteSpace(decoded) ? text : decoded;
             }
-            catch
+            catch (Exception ex)
             {
+                // Volá se při každém Tr(), proto jen jednou za běh
+                if (!_mojibakeWarned)
+                {
+                    _mojibakeWarned = true;
+                    AppLog.WriteWarn(AppErrorCodes.TranslatorLoad, "UiTranslator", $"legacy encoding fix unavailable: {ex.GetType().Name}");
+                }
                 return text;
             }
         }

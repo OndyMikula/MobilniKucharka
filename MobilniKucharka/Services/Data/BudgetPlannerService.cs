@@ -8,7 +8,6 @@ using MobilniKucharka.Services.Utilities;
 using MobilniKucharka.Translation;
 using MobilniKucharka.Translation.Content;
 using SQLite;
-using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -56,7 +55,7 @@ namespace MobilniKucharka.Services.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Chyba při inicializaci databáze: {ex.Message}");
+                AppLog.WriteError(AppErrorCodes.DbInit, "DB", "database initialization failed", ex);
             }
         }
 
@@ -355,7 +354,7 @@ namespace MobilniKucharka.Services.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Chyba při načítání plánu: {ex.Message}");
+                AppLog.WriteError(AppErrorCodes.DbSearch, "DB", "plan load failed", ex);
                 return [];
             }
         }
@@ -416,7 +415,7 @@ namespace MobilniKucharka.Services.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Chyba při vyhledávání receptů: {ex.Message}");
+                AppLog.WriteError(AppErrorCodes.DbSearch, "DB", "local recipe search failed", ex);
                 return [];
             }
         }
@@ -453,7 +452,7 @@ namespace MobilniKucharka.Services.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Chyba při načítání kategorie: {ex.Message}");
+                AppLog.WriteError(AppErrorCodes.DbCrud, "DB", "bookmark category load failed", ex);
                 return [];
             }
         }
@@ -476,7 +475,7 @@ namespace MobilniKucharka.Services.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Chyba při výpočtu ceny: {ex.Message}");
+                AppLog.WriteError(AppErrorCodes.DbCrud, "DB", "recipe cost calculation failed", ex);
                 return 0;
             }
         }
@@ -590,7 +589,7 @@ namespace MobilniKucharka.Services.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Chyba při načítání surovin: {ex.Message}");
+                AppLog.WriteError(AppErrorCodes.DbCrud, "DB", "recipe ingredients load failed", ex);
                 return [];
             }
         }
@@ -1216,7 +1215,7 @@ namespace MobilniKucharka.Services.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Chyba při výpočtu ceny: {ex.Message}");
+                AppLog.WriteError(AppErrorCodes.DbCrud, "DB", "recipe cost calculation failed", ex);
                 return (0, false);
             }
         }

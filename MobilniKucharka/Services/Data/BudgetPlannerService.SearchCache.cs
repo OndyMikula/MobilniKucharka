@@ -1,5 +1,4 @@
-﻿using MobilniKucharka.Services.Data;
-using MobilniKucharka.Services.Recipes;
+﻿using MobilniKucharka.Services.Recipes;
 using System.Text.Json;
 
 namespace MobilniKucharka.Services.Data
@@ -31,8 +30,9 @@ namespace MobilniKucharka.Services.Data
             {
                 return JsonSerializer.Deserialize<List<ExternalRecipeSearchResult>>(entry.ResultsJson);
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                AppLog.WriteError(AppErrorCodes.DbCache, "SearchCache", "cached results unreadable", ex);
                 return null;
             }
         }

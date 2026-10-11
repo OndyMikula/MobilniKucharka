@@ -95,7 +95,6 @@
     private RecipeSearchService? _searchService;
     private readonly HashSet<string> _failedImages = [];
 
-    private void OnImageLoadError(string externalId) => _failedImages.Add(externalId);
     private string _query = string.Empty;
     private bool _filterByPreferences = true;
     private List<ExternalRecipeSearchResult>? _results;
@@ -162,11 +161,13 @@
         {
             if (!_isManualCancel)
             {
+                AppLog.WriteWarn(AppErrorCodes.NetTimeout, "SearchPage", "search exceeded 30 s");
                 await DialogService.ShowAlertAsync(Tr("Nic se nenašlo"), Tr("Vyhledávání trvalo příliš dlouho. Zkontroluj internetové připojení a zkus to znovu."), "OK");
             }
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.UiSearch, "SearchPage", "search failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Vyhledávání selhalo")}: {ex.Message}", "OK");
         }
         finally
@@ -203,6 +204,7 @@
                 string message = result.Source == ExternalRecipeSource.Spoonacular && !SpoonacularQuotaService.HasSearchQuota()
                     ? Tr("Denní limit pro stahování receptů z tohoto zdroje byl vyčerpán. Zkus to znovu zítra, nebo vyber jiný recept.")
                     : Tr("Recept se nepodařilo načíst. Zkontroluj internetové připojení.");
+                AppLog.WriteWarn(AppErrorCodes.UiSearch, "SearchPage", $"recipe could not be loaded ({result.Source})");
                 await DialogService.ShowAlertAsync(Tr("Chyba"), message, "OK");
                 return;
             }
@@ -226,6 +228,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.UiSearch, "SearchPage", "recipe save failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Recept se nepodařilo uložit.")}\n{Tr("Detail")}: {ex.Message}", "OK");
         }
     }
@@ -247,6 +250,12 @@
         }
 
         return null;
+    }
+
+    private void OnImageLoadError(string externalId)
+    {
+        if (_failedImages.Add(externalId))
+            AppLog.WriteWarn(AppErrorCodes.ImgRead, "SearchPage", "result thumbnail failed to load");
     }
 
     public void Dispose()

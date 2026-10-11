@@ -1,6 +1,5 @@
 ﻿using System.Globalization;
 using System.Text.Json;
-using MobilniKucharka.Services;
 
 namespace MobilniKucharka.Services.API
 {
@@ -28,15 +27,11 @@ namespace MobilniKucharka.Services.API
             string url = $"https://world.openfoodfacts.org/api/v3/product/{barcode}.json";
             try
             {
-                var response = await _httpClient.GetAsync(url);
+                using var response = await LoggedHttp.GetAsync(_httpClient, "OpenFoodFacts", url, failureCode: AppErrorCodes.OffHttp);
                 if (!response.IsSuccessStatusCode) return null;
 
-                var contentString = await response.Content.ReadAsStringAsync();
-
-                if (string.IsNullOrWhiteSpace(contentString) || (!contentString.StartsWith('{') && !contentString.StartsWith('[')))
-                {
-                    return null;
-                }
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "OpenFoodFacts");
+                if (contentString == null) return null;
 
                 var root = JsonSerializer.Deserialize<JsonElement>(contentString);
 
@@ -76,8 +71,9 @@ namespace MobilniKucharka.Services.API
                 }
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.OffJson, "OpenFoodFacts", "product parse failed", ex);
                 return null;
             }
         }
@@ -98,14 +94,15 @@ namespace MobilniKucharka.Services.API
                 { "password", Secrets.OpenFoodFactsPassword }
             };
 
-            var content = new FormUrlEncodedContent(fields);
             try
             {
-                var response = await _httpClient.PostAsync(url, content);
+                // Zápis bez opakování, v logu je jen URL (heslo je v těle)
+                using var response = await LoggedHttp.PostAsync(_httpClient, "OpenFoodFacts", url, () => new FormUrlEncodedContent(fields), failureCode: AppErrorCodes.OffHttp, retry: false);
                 return response.IsSuccessStatusCode;
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.OffHttp, "OpenFoodFacts", "upload failed", ex);
                 return false;
             }
         }

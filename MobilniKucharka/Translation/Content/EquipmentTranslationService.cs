@@ -1,4 +1,5 @@
 ﻿using MobilniKucharka.Classes;
+using MobilniKucharka.Services;
 using MobilniKucharka.Services.Utilities;
 using System.Text.Json;
 
@@ -33,8 +34,9 @@ namespace MobilniKucharka.Translation.Content
                         string json = await File.ReadAllTextAsync(FilePath);
                         _cache = JsonSerializer.Deserialize<List<EquipmentTranslationEntry>>(json) ?? [];
                     }
-                    catch (JsonException)
+                    catch (JsonException ex)
                     {
+                        AppLog.WriteError(AppErrorCodes.EquipmentJson, "EquipmentTranslation", "equipment_translations.json is corrupted, starting empty", ex);
                         _cache = [];
                     }
                 }
@@ -86,7 +88,7 @@ namespace MobilniKucharka.Translation.Content
                     await SaveAsync(entries);
                     return cachedResult;
                 }
-                // Poškozený/echo záznam - pokračuje níž na nový pokus o překlad.
+                AppLog.WriteWarn(AppErrorCodes.DeepLEcho, "EquipmentTranslation", $"cached entry for '{trimmed}' is an echo, retrying");
             }
 
             string? translated = await TranslationService.TranslateAsync(trimmed, toLang, fromLang);
@@ -94,7 +96,10 @@ namespace MobilniKucharka.Translation.Content
 
             // Skutečné echo z DeepL (nepřeložil, jen vrátil totéž) - neukládat, ať se příště zkusí znovu.
             if (TextNormalizationHelper.NormalizeForComparison(translated) == TextNormalizationHelper.NormalizeForComparison(trimmed))
+            {
+                AppLog.WriteWarn(AppErrorCodes.DeepLEcho, "EquipmentTranslation", $"DeepL echoed '{trimmed}', not cached");
                 return name;
+            }
 
             if (existing != null)
             {

@@ -7,6 +7,9 @@ namespace MobilniKucharka
     {
         public static MauiApp CreateMauiApp()
         {
+            Services.AppLog.HookGlobalHandlers();
+            Services.AppLog.WriteInfo("App", "session start");
+
             var builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()

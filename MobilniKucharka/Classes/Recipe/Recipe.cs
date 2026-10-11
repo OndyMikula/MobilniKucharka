@@ -1,4 +1,5 @@
-﻿using SQLite;
+﻿using MobilniKucharka.Services;
+using SQLite;
 using System.Text.Json;
 
 namespace MobilniKucharka.Classes.Recipe
@@ -85,7 +86,7 @@ namespace MobilniKucharka.Classes.Recipe
                 if (_stepsCs == null)
                 {
                     try { _stepsCs = string.IsNullOrEmpty(StepsJson_CS) ? [] : JsonSerializer.Deserialize<List<string>>(StepsJson_CS) ?? []; }
-                    catch (JsonException) { _stepsCs = []; }
+                    catch (JsonException ex) { AppLog.WriteError(AppErrorCodes.RecipeJson, "Recipe", $"StepsJson_CS unreadable (recipe {Id})", ex); _stepsCs = []; }
                 }
                 return _stepsCs;
             }
@@ -105,7 +106,7 @@ namespace MobilniKucharka.Classes.Recipe
                 if (_stepsEn == null)
                 {
                     try { _stepsEn = string.IsNullOrEmpty(StepsJson_EN) ? [] : JsonSerializer.Deserialize<List<string>>(StepsJson_EN) ?? []; }
-                    catch (JsonException) { _stepsEn = []; }
+                    catch (JsonException ex) { AppLog.WriteError(AppErrorCodes.RecipeJson, "Recipe", $"StepsJson_EN unreadable (recipe {Id})", ex); _stepsEn = []; }
                 }
                 return _stepsEn;
             }

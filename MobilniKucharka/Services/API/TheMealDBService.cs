@@ -1,5 +1,4 @@
 ﻿using System.Text.Json;
-using MobilniKucharka.Services.Recipes;
 
 namespace MobilniKucharka.Services.API
 {
@@ -47,12 +46,11 @@ namespace MobilniKucharka.Services.API
             string url = $"https://www.themealdb.com/api/json/v1/1/search.php?s={Uri.EscapeDataString(name)}";
             try
             {
-                var response = await _httpClient.GetAsync(url, cancellationToken);
+                using var response = await LoggedHttp.GetAsync(_httpClient, "TheMealDB", url, AppErrorCodes.MealDbHttp, cancellationToken: cancellationToken);
                 if (!response.IsSuccessStatusCode) return [];
 
-                var contentString = await response.Content.ReadAsStringAsync(cancellationToken);
-                if (string.IsNullOrWhiteSpace(contentString) || (!contentString.StartsWith('{') && !contentString.StartsWith('[')))
-                    return [];
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "TheMealDB", cancellationToken);
+                if (contentString == null) return [];
 
                 var root = JsonSerializer.Deserialize<JsonElement>(contentString);
                 if (!root.TryGetProperty("meals", out var meals) || meals.ValueKind != JsonValueKind.Array)
@@ -68,8 +66,9 @@ namespace MobilniKucharka.Services.API
             {
                 throw;
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.MealDbJson, "TheMealDB", "search parse failed", ex);
                 return [];
             }
         }
@@ -88,12 +87,11 @@ namespace MobilniKucharka.Services.API
             string url = $"https://www.themealdb.com/api/json/v1/1/filter.php?c={category}";
             try
             {
-                var response = await _httpClient.GetAsync(url);
+                using var response = await LoggedHttp.GetAsync(_httpClient, "TheMealDB", url, failureCode: AppErrorCodes.MealDbHttp);
                 if (!response.IsSuccessStatusCode) return [];
 
-                var contentString = await response.Content.ReadAsStringAsync();
-                if (string.IsNullOrWhiteSpace(contentString) || (!contentString.StartsWith('{') && !contentString.StartsWith('[')))
-                    return [];
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "TheMealDB");
+                if (contentString == null) return [];
 
                 var root = JsonSerializer.Deserialize<JsonElement>(contentString);
                 if (!root.TryGetProperty("meals", out var meals) || meals.ValueKind != JsonValueKind.Array)
@@ -110,8 +108,9 @@ namespace MobilniKucharka.Services.API
                 }
                 return ids;
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.MealDbJson, "TheMealDB", "category list parse failed", ex);
                 return [];
             }
         }
@@ -120,12 +119,11 @@ namespace MobilniKucharka.Services.API
         {
             try
             {
-                var response = await _httpClient.GetAsync(url);
+                using var response = await LoggedHttp.GetAsync(_httpClient, "TheMealDB", url, failureCode: AppErrorCodes.MealDbHttp);
                 if (!response.IsSuccessStatusCode) return null;
 
-                var contentString = await response.Content.ReadAsStringAsync();
-                if (string.IsNullOrWhiteSpace(contentString) || (!contentString.StartsWith('{') && !contentString.StartsWith('[')))
-                    return null;
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "TheMealDB");
+                if (contentString == null) return null;
 
                 var root = JsonSerializer.Deserialize<JsonElement>(contentString);
                 if (!root.TryGetProperty("meals", out var meals) || meals.ValueKind != JsonValueKind.Array || meals.GetArrayLength() == 0)
@@ -136,8 +134,9 @@ namespace MobilniKucharka.Services.API
 
                 return recipe;
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.MealDbJson, "TheMealDB", "recipe parse failed", ex);
                 return null;
             }
         }

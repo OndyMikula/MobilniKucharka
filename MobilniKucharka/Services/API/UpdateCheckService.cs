@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using System.Text.RegularExpressions;
-using MobilniKucharka.Services;
 
 namespace MobilniKucharka.Services.API
 {
@@ -25,7 +24,8 @@ namespace MobilniKucharka.Services.API
 
             try
             {
-                _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("MobilniKucharka-App");
+                if (_httpClient.DefaultRequestHeaders.UserAgent.Count == 0)
+                    _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("MobilniKucharka-App");
 
                 bool isBetaBuild = AppInfo.Current.VersionString.Contains("beta", StringComparison.OrdinalIgnoreCase);
                 bool isOptedIntoBeta = Preferences.Default.Get("IsBetaOptedIn", false);
@@ -35,11 +35,11 @@ namespace MobilniKucharka.Services.API
                     ? $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases"
                     : $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest";
 
-                var response = await _httpClient.GetAsync(url);
+                using var response = await LoggedHttp.GetAsync(_httpClient, "GitHubUpdate", url, failureCode: AppErrorCodes.UpdateHttp);
                 if (!response.IsSuccessStatusCode) return null;
 
-                var contentString = await response.Content.ReadAsStringAsync();
-                if (string.IsNullOrWhiteSpace(contentString)) return null;
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "GitHubUpdate");
+                if (contentString == null) return null;
 
                 JsonElement releaseElement;
 
@@ -86,8 +86,9 @@ namespace MobilniKucharka.Services.API
                     ApkDownloadUrl = apkUrl
                 };
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.UpdateJson, "GitHubUpdate", "release parse failed", ex);
                 return null;
             }
         }
@@ -108,12 +109,13 @@ namespace MobilniKucharka.Services.API
                 string? installer = packageManager.GetInstallSourceInfo(packageName)?.InstallingPackageName;
                 return installer == "com.android.vending";
             }
-            catch
+            catch (Exception ex)
             {
+                AppLog.WriteError(AppErrorCodes.UpdateJson, "GitHubUpdate", "install source check failed", ex);
                 return false;
             }
 #else
-    return false;
+            return false;
 #endif
         }
 

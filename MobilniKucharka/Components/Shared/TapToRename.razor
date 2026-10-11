@@ -51,8 +51,9 @@ else
         {
             await JSRuntime.InvokeVoidAsync("mkSelectInput", _inputRef);
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "TapToRename", $"mkSelectInput failed: {ex.Message}");
         }
     }
 

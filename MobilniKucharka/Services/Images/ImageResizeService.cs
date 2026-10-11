@@ -25,6 +25,7 @@ namespace MobilniKucharka.Services.Images
                 if (original == null)
                 {
                     bufferedStream.Position = 0;
+                    AppLog.WriteWarn(AppErrorCodes.ImgResize, "ImageResize", "decode failed, saved original bytes");
                     using var rawDest = File.Create(destinationPath);
                     bufferedStream.CopyTo(rawDest);
                     return;

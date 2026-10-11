@@ -1,6 +1,5 @@
 ﻿using System.Text;
 using System.Text.Json;
-using MobilniKucharka.Services;
 
 namespace MobilniKucharka.Services.API
 {
@@ -13,28 +12,45 @@ namespace MobilniKucharka.Services.API
         private static readonly string AppId = Secrets.NutritionixAppId;
         private static readonly string ApiKey = Secrets.NutritionixApiKey;
 
+        private static bool _keyWarningLogged;
+
+        private static bool IsConfigured =>
+            !string.IsNullOrWhiteSpace(AppId) && !string.IsNullOrWhiteSpace(ApiKey) &&
+            !AppId.StartsWith("TVUJ_", StringComparison.Ordinal) && !ApiKey.StartsWith("TVUJ_", StringComparison.Ordinal);
+
         public static async Task<List<ParsedIngredient>?> ParseNaturalTextAsync(string queryText)
         {
+            // Bez klíčů se síť nevolá, použije se lokální odhad
+            if (!IsConfigured)
+            {
+                if (!_keyWarningLogged)
+                {
+                    _keyWarningLogged = true;
+                    AppLog.WriteWarn(AppErrorCodes.NutritionixKey, "Nutritionix", "keys not configured, using local estimate");
+                }
+                return null;
+            }
+
             var url = "https://trackapi.nutritionix.com/v2/natural/nutrients";
-
-            _httpClient.DefaultRequestHeaders.Clear();
-            _httpClient.DefaultRequestHeaders.Add("x-app-id", AppId);
-            _httpClient.DefaultRequestHeaders.Add("x-app-key", ApiKey);
-
             var payload = new { query = queryText };
-            var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
             try
             {
-                var response = await _httpClient.PostAsync(url, content);
+                using var response = await LoggedHttp.SendAsync(_httpClient, "Nutritionix", () =>
+                {
+                    var request = new HttpRequestMessage(HttpMethod.Post, url)
+                    {
+                        Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+                    };
+                    request.Headers.Add("x-app-id", AppId);
+                    request.Headers.Add("x-app-key", ApiKey);
+                    return request;
+                }, failureCode: AppErrorCodes.NutritionixHttp);
+
                 if (!response.IsSuccessStatusCode) return null;
 
-                var contentString = await response.Content.ReadAsStringAsync();
-
-                if (string.IsNullOrWhiteSpace(contentString) || (!contentString.StartsWith('{') && !contentString.StartsWith('[')))
-                {
-                    return null;
-                }
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "Nutritionix");
+                if (contentString == null) return null;
 
                 var root = JsonSerializer.Deserialize<JsonElement>(contentString);
                 var parsedList = new List<ParsedIngredient>();
@@ -59,8 +75,9 @@ namespace MobilniKucharka.Services.API
                 }
                 return parsedList;
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.NutritionixJson, "Nutritionix", "parse failed", ex);
                 return null;
             }
         }

@@ -1,6 +1,4 @@
-﻿using System.Diagnostics;
-using MobilniKucharka.Services;
-using System.Text;
+﻿using System.Text;
 using System.Text.Json;
 
 namespace MobilniKucharka.Services.Feedback
@@ -26,43 +24,72 @@ namespace MobilniKucharka.Services.Feedback
         private static readonly HttpClient _httpClient = new();
         private static readonly string DispatchUrl = "https://api.github.com/repos/OndyMikula/MobilniKucharka-Feedback/dispatches";
 
+        private const int MaxPayloadChars = 9500;
+        private const int MaxLogChars = 6000;
+
         public static async Task<FeedbackDispatchResult> SendFeedbackAsync(string type, string title, string description, string reproSteps, string appVersion, string language, string userEmail)
         {
             if (string.IsNullOrWhiteSpace(Secrets.FeedbackDispatchToken) ||
                 Secrets.FeedbackDispatchToken.Contains("paste_your", StringComparison.OrdinalIgnoreCase))
             {
-                Debug.WriteLine("[FeedbackDispatchService] FeedbackDispatchToken není nastavený.");
+                AppLog.WriteWarn(AppErrorCodes.FeedbackConfig, "Feedback", "dispatch token not configured");
                 return FeedbackDispatchResult.NotConfigured;
             }
 
             try
             {
+                string deviceInfo = DeviceInfoCollector.Collect();
+                string logText = await BuildLogTextAsync(type, title, description, reproSteps, appVersion, language, userEmail, deviceInfo);
+
                 var payload = new
                 {
                     event_type = "feedback",
-                    client_payload = new { type, title, description, reproSteps, appVersion, language, userEmail, deviceInfo = DeviceInfoCollector.Collect() }
+                    client_payload = new { type, title, description, reproSteps, appVersion, language, userEmail, deviceInfo, logText }
                 };
+                string json = JsonSerializer.Serialize(payload);
 
-                using var request = new HttpRequestMessage(HttpMethod.Post, DispatchUrl)
+                // Bez opakování, ať nepřijdou dva e-maily
+                using var response = await LoggedHttp.SendAsync(_httpClient, "Feedback", () =>
                 {
-                    Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/vnd.github+json")
-                };
-                request.Headers.Add("Authorization", $"Bearer {Secrets.FeedbackDispatchToken}");
-                request.Headers.Add("User-Agent", "MobilniKucharka-App");
-                request.Headers.Add("Accept", "application/vnd.github+json");
+                    var request = new HttpRequestMessage(HttpMethod.Post, DispatchUrl)
+                    {
+                        Content = new StringContent(json, Encoding.UTF8, "application/vnd.github+json")
+                    };
+                    request.Headers.Add("Authorization", $"Bearer {Secrets.FeedbackDispatchToken}");
+                    request.Headers.Add("User-Agent", "MobilniKucharka-App");
+                    request.Headers.Add("Accept", "application/vnd.github+json");
+                    return request;
+                }, failureCode: AppErrorCodes.FeedbackHttp, retry: false);
 
-                var response = await _httpClient.SendAsync(request);
-                if (response.IsSuccessStatusCode) return FeedbackDispatchResult.Success;
-
-                string responseBody = await response.Content.ReadAsStringAsync();
-                Debug.WriteLine($"[FeedbackDispatchService] HTTP {(int)response.StatusCode}: {responseBody}");
-                return FeedbackDispatchResult.NetworkOrApiFailure;
+                return response.IsSuccessStatusCode ? FeedbackDispatchResult.Success : FeedbackDispatchResult.NetworkOrApiFailure;
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[FeedbackDispatchService] Výjimka: {ex.Message}");
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.FeedbackHttp, "Feedback", "dispatch failed", ex);
                 return FeedbackDispatchResult.NetworkOrApiFailure;
             }
+        }
+
+        // Nejnovější řádky logu, které se vejdou do zbytku limitu payloadu
+        private static async Task<string> BuildLogTextAsync(string type, string title, string description, string reproSteps, string appVersion, string language, string userEmail, string deviceInfo)
+        {
+            await AppLog.FlushAsync();
+
+            int otherChars = JsonSerializer.Serialize(new { type, title, description, reproSteps, appVersion, language, userEmail, deviceInfo, logText = string.Empty }).Length;
+            int allowed = Math.Min(MaxLogChars, MaxPayloadChars - otherChars);
+            if (allowed < 200) return string.Empty;
+
+            // Diakritika se v JSON rozšiřuje, proto se délka ověřuje po serializaci
+            int ask = allowed;
+            string text = AppLog.ReadRecentText(ask);
+
+            while (text.Length > 0 && JsonSerializer.Serialize(text).Length > allowed)
+            {
+                ask = (int)(ask * 0.85);
+                text = AppLog.ReadRecentText(ask);
+            }
+
+            return text;
         }
     }
 }

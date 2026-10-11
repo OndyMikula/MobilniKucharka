@@ -1,6 +1,4 @@
-﻿using MobilniKucharka.Services;
-
-namespace MobilniKucharka.Services.API
+﻿namespace MobilniKucharka.Services.API
 {
     public class CsuPriceEntry
     {
@@ -21,7 +19,10 @@ namespace MobilniKucharka.Services.API
 
             try
             {
-                string csv = await _httpClient.GetStringAsync(CsvUrl);
+                using var response = await LoggedHttp.GetAsync(_httpClient, "CSU", CsvUrl, failureCode: AppErrorCodes.CsuHttp);
+                if (!response.IsSuccessStatusCode) return [];
+
+                string csv = await LoggedHttp.ReadStringAsync(response, "CSU");
                 using var reader = new StringReader(csv);
 
                 string? line = reader.ReadLine();
@@ -46,8 +47,9 @@ namespace MobilniKucharka.Services.API
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.CsuParse, "CSU", "price import failed", ex);
                 return [];
             }
 

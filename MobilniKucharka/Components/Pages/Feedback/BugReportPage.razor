@@ -12,7 +12,7 @@
 
     <div class="create-recipe-body">
         <p style="margin:0; color:var(--color-text-secondary); font-size:13px;">
-            @Tr("Popiš, co se stalo. Report se odešle rovnou z appky, nikam nemusíš odcházet.")
+            @Tr("Popiš, co se stalo: ")
         </p>
 
         <div class="form-group">
@@ -49,6 +49,7 @@
                 <div>@Tr("Jazyk aplikace"): @_languageName</div>
                 <div>@string.Format(Tr("Verze {0}"), _appVersion)</div>
                 <div>@Tr("Zařízení"): @_deviceSummary</div>
+                <div>@Tr("Diagnostický log (poslední záznamy)")</div>
             </div>
         </div>
 
@@ -164,19 +165,28 @@
 
         try
         {
-            await Email.Default.ComposeAsync(new EmailMessage
+            string recentLog = await AppLog.ReadRecentTextAsync(4000);
+            string? logPath = await AppLog.CreateSnapshotAsync();
+
+            var message = new EmailMessage
             {
                 Subject = $"Nahlášení chyby - Mobilní Kuchařka {_appVersion}",
-                Body = BuildPlainTextBody(),
+                Body = $"{BuildPlainTextBody()}\n\nDiagnostický log (log.txt):\n{recentLog}",
                 To = [DeveloperEmail]
-            });
+            };
+
+            if (logPath != null) message.Attachments = [new EmailAttachment(logPath)];
+
+            await Email.Default.ComposeAsync(message);
         }
         catch (FeatureNotSupportedException)
         {
+            AppLog.WriteWarn(AppErrorCodes.MailNotSupported, "Feedback", "no email app on this device");
             await DialogService.ShowAlertAsync(Tr("Chyba"), Tr("Na tomto zařízení není nastavená žádná e-mailová aplikace."), "OK");
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.MailSend, "Feedback", "email compose failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), ex.Message, "OK");
         }
     }

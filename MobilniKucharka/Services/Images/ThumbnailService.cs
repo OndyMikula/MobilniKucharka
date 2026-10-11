@@ -32,8 +32,9 @@
                 await ImageResizeService.SaveResizedAsync(sourceStream, thumbPath, MaxDimensionPx, JpegQuality);
                 return thumbPath;
             }
-            catch
+            catch (Exception ex)
             {
+                AppLog.WriteError(AppErrorCodes.ImgThumbnail, "Thumbnail", $"thumbnail failed: {Path.GetFileName(sourceImagePath)}", ex);
                 return sourceImagePath;
             }
         }

@@ -35,7 +35,7 @@
                    @oninput="(e) => _userEmail = e.Value?.ToString() ?? string.Empty" />
         </div>
 
-        <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Spolu s nápadem se odešlou i základní technické údaje o zařízení (model, verze Androidu).")</span>
+        <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Spolu s nápadem se odešle i základní informace o zařízení (model, verze Androidu) a nedávný diagnostický log (časy a chybové kódy, bez hesel a klíčů).")</span>
 
         <button type="button" class="btn-action btn-success" style="height:55px; margin-top:6px;" @onclick="OnSendAsync" disabled="@_isSending">
             @if (_isSending)
@@ -135,19 +135,28 @@
 
         try
         {
-            await Email.Default.ComposeAsync(new EmailMessage
+            string recentLog = await AppLog.ReadRecentTextAsync(4000);
+            string? logPath = await AppLog.CreateSnapshotAsync();
+
+            var message = new EmailMessage
             {
                 Subject = string.IsNullOrWhiteSpace(_title) ? Tr("Nápad na vylepšení - Mobilní Kuchařka") : $"{Tr("Nápad na vylepšení")}: {_title}",
-                Body = BuildPlainTextBody(),
+                Body = $"{BuildPlainTextBody()}\n\nDiagnostický log (log.txt):\n{recentLog}",
                 To = [DeveloperEmail]
-            });
+            };
+
+            if (logPath != null) message.Attachments = [new EmailAttachment(logPath)];
+
+            await Email.Default.ComposeAsync(message);
         }
         catch (FeatureNotSupportedException)
         {
+            AppLog.WriteWarn(AppErrorCodes.MailNotSupported, "Feedback", "no email app on this device");
             await DialogService.ShowAlertAsync(Tr("Chyba"), Tr("Na tomto zařízení není nastavená žádná e-mailová aplikace."), "OK");
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.MailSend, "Feedback", "email compose failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), ex.Message, "OK");
         }
     }

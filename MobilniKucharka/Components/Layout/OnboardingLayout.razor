@@ -31,8 +31,9 @@
             await JSRuntime.InvokeVoidAsync("setSystemTopInset", Classes.Navigation.SystemInsets.TopDp);
             await JSRuntime.InvokeVoidAsync("setSystemNavInset", Classes.Navigation.SystemInsets.BottomDp);
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "OnboardingLayout", $"inset bridge failed: {ex.Message}");
         }
     }
 

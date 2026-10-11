@@ -888,6 +888,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.ShareIo, "RecipeDetail", "file share failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Sdílení se nepodařilo")}: {ex.Message}", "OK");
         }
     }
@@ -1060,8 +1061,9 @@
         {
             await JSRuntime.InvokeVoidAsync("mkNavigateBack");
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "RecipeDetail", $"mkNavigateBack failed: {ex.Message}");
             NavigationManager.NavigateTo("/recipes");
         }
     }

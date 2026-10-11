@@ -43,6 +43,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.LicenseRead, "License", "LICENSE.txt failed to load", ex);
             _licenseText = $"Couldn't load the license text. You can still view it on GitHub below.\n({ex.Message})";
         }
         finally
