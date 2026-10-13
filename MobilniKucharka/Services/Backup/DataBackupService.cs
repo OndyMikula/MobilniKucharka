@@ -1,11 +1,17 @@
-﻿using System.IO.Compression;
+﻿using Android.Net.Sip;
+using MobilniKucharka.Services.Backup;
+using System.IO.Compression;
 
-namespace MobilniKucharka.Services.Backup
+namespace MobilniKucharka.Services
 {
+    // Jedna položka seznamu exportu: soubor v AppData, nebo virtuální preferences_backup.json
+    public sealed record ExportItem(string RelativePath, bool IsPreferences, long SizeBytes);
+
     public static class DataBackupService
     {
         // Interní adresáře .NET/Android tooling (např. fast-deploy override), nikdy ne uživatelská data
         private static readonly string[] ExcludedFolderNames = [".__override__"];
+        private static readonly string[] LogFileNames = ["log.txt", "log.prev.txt"];
 
         private static bool IsExcludedPath(string relativePath)
         {
@@ -14,6 +20,9 @@ namespace MobilniKucharka.Services.Backup
                 ExcludedFolderNames.Contains(s, StringComparer.OrdinalIgnoreCase) ||
                 (s.StartsWith('.') && s.Length > 1));
         }
+
+        private static bool IsLogEntry(string entryPath) =>
+            LogFileNames.Contains(entryPath, StringComparer.OrdinalIgnoreCase);
 
         private static bool TryGetDestinationPath(string targetDirectory, string archivePath, out string destinationPath)
         {
@@ -33,60 +42,171 @@ namespace MobilniKucharka.Services.Backup
             return true;
         }
 
-        public static async Task<string> ExportAsync(IProgress<double>? progress = null)
+        private static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic"];
+
+        // Obrázky jdou v seznamu exportu až za systémové soubory
+        public static bool IsImageItem(ExportItem item) =>
+            !item.IsPreferences && ImageExtensions.Contains(Path.GetExtension(item.RelativePath), StringComparer.OrdinalIgnoreCase);
+
+        private static int SortPriority(ExportItem item)
+        {
+            if (string.Equals(item.RelativePath, "kucharka.db3", StringComparison.OrdinalIgnoreCase)) return 0;
+            if (item.IsPreferences) return 1;
+            if (IsLogEntry(item.RelativePath)) return 2;
+            return IsImageItem(item) ? 4 : 3;
+        }
+
+        private static long SafeLength(string fullPath)
+        {
+            try
+            {
+                return new FileInfo(fullPath).Length;
+            }
+            catch (Exception ex)
+            {
+                AppLog.WriteWarn(AppErrorCodes.BackupExport, "Backup", $"size unavailable: {Path.GetFileName(fullPath)} ({ex.GetType().Name})");
+                return 0;
+            }
+        }
+
+        // Všechno, co by skončilo v záložním zipu, plus log soubory (leží v AppData)
+        public static Task<List<ExportItem>> GetExportItemsAsync()
         {
             string sourceDir = FileSystem.AppDataDirectory;
-            string exportPath = Path.Combine(FileSystem.CacheDirectory, $"MobilniKucharka_zaloha_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
 
+            return Task.Run(() =>
+            {
+                var items = new List<ExportItem>();
+
+                foreach (string file in Directory.GetFiles(sourceDir, "*", SearchOption.AllDirectories))
+                {
+                    string relative = Path.GetRelativePath(sourceDir, file);
+                    if (IsExcludedPath(relative)) continue;
+
+                    items.Add(new ExportItem(relative, false, SafeLength(file)));
+                }
+
+                items.Add(new ExportItem(PreferencesBackupService.FileNameInZip, true, 0));
+
+                return items
+                    .OrderBy(SortPriority)
+                    .ThenBy(i => i.RelativePath, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            });
+        }
+
+        // Export všeho (jako dřív)
+        public static async Task<string> ExportAsync(IProgress<double>? progress = null)
+        {
+            var items = await GetExportItemsAsync();
+            return await ExportSelectedAsync(items, progress);
+        }
+
+        // 1 položka = samostatný soubor, 2 a více = zip
+        public static async Task<string> ExportSelectedAsync(IReadOnlyList<ExportItem> selected, IProgress<double>? progress = null)
+        {
+            if (selected.Count == 0)
+                throw new ArgumentException("No items selected.", nameof(selected));
+
+            AppLog.WriteInfo("Backup", $"export of {selected.Count} item(s)");
+
+            // Fronta logu musí být na disku dřív, než se log.txt kopíruje
+            await AppLog.FlushAsync();
+
+            string sourceDir = FileSystem.AppDataDirectory;
+
+            return selected.Count == 1
+                ? await ExportSingleAsync(selected[0], sourceDir, progress)
+                : await ExportZipAsync(selected, sourceDir, progress);
+        }
+
+        private static async Task<string> ExportSingleAsync(ExportItem item, string sourceDir, IProgress<double>? progress)
+        {
+            string exportPath = Path.Combine(FileSystem.CacheDirectory, Path.GetFileName(item.RelativePath));
             if (File.Exists(exportPath)) File.Delete(exportPath);
 
-            var allFiles = Directory.GetFiles(sourceDir, "*", SearchOption.AllDirectories);
-            var files = allFiles
-                .Where(f => !IsExcludedPath(Path.GetRelativePath(sourceDir, f)))
-                .ToList();
+            if (item.IsPreferences)
+            {
+                await File.WriteAllTextAsync(exportPath, PreferencesBackupService.CaptureAsJson());
+            }
+            else
+            {
+                string sourcePath = Path.Combine(sourceDir, item.RelativePath);
 
-            int total = Math.Max(files.Count, 1);
-            int processed = 0;
+                await Task.Run(() =>
+                {
+                    using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    using var target = File.Create(exportPath);
+                    source.CopyTo(target);
+                });
+            }
+
+            progress?.Report(1.0);
+            return exportPath;
+        }
+
+        private static async Task<string> ExportZipAsync(IReadOnlyList<ExportItem> selected, string sourceDir, IProgress<double>? progress)
+        {
+            string exportPath = Path.Combine(FileSystem.CacheDirectory, $"MobilniKucharka_zaloha_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
+            if (File.Exists(exportPath)) File.Delete(exportPath);
+
+            int total = Math.Max(selected.Count, 1);
 
             await Task.Run(() =>
             {
                 using var zip = ZipFile.Open(exportPath, ZipArchiveMode.Create);
-                foreach (var file in files)
+                int processed = 0;
+
+                foreach (var item in selected)
                 {
-                    string relativePath = Path.GetRelativePath(sourceDir, file);
                     try
                     {
-                        zip.CreateEntryFromFile(file, relativePath);
+                        if (item.IsPreferences)
+                            AddPreferencesEntry(zip);
+                        else
+                            AddFileEntry(zip, Path.Combine(sourceDir, item.RelativePath), item.RelativePath);
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // soubor dočasně uzamčený/nedostupný -> přeskočíme, ať export neshodíme kvůli jednomu souboru
+                        // Uzamčený/nedostupný soubor přeskočíme, ať export neshodí jeden soubor
+                        AppLog.WriteError(AppErrorCodes.BackupExport, "Backup", $"skipped {item.RelativePath}", ex);
                     }
 
                     processed++;
                     progress?.Report((double)processed / total);
                 }
-
-                // Preference (počet lidí, rozpočet, diety, spotřebiče, jazyk, motiv) žijí mimo
-                // FileSystem.AppDataDirectory, takže se do zálohy nedostanou automaticky přes
-                // soubory výše - přidají se jako samostatná JSON položka přímo do archivu.
-                var prefsEntry = zip.CreateEntry(PreferencesBackupService.FileNameInZip);
-                using var entryStream = prefsEntry.Open();
-                using var writer = new StreamWriter(entryStream);
-                writer.Write(PreferencesBackupService.CaptureAsJson());
             });
 
             try
             {
                 using var verify = ZipFile.OpenRead(exportPath);
-                _ = verify.Entries.Count;
+                if (verify.Entries.Count == 0) throw new InvalidDataException("archive is empty");
             }
             catch (Exception ex)
             {
+                AppLog.WriteError(AppErrorCodes.BackupExport, "Backup", "created archive failed verification", ex);
                 throw new InvalidOperationException($"Export vytvořil poškozený soubor zálohy: {ex.Message}", ex);
             }
 
             return exportPath;
+        }
+
+        // Sdílené čtení, ať nevadí soubor, do kterého se zrovna píše (log.txt, databáze)
+        private static void AddFileEntry(ZipArchive zip, string fullPath, string entryName)
+        {
+            var entry = zip.CreateEntry(entryName.Replace('\\', '/'), CompressionLevel.Optimal);
+            using var entryStream = entry.Open();
+            using var source = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            source.CopyTo(entryStream);
+        }
+
+        // Preference žijí mimo AppDataDirectory, do archivu jdou jako samostatná JSON položka
+        private static void AddPreferencesEntry(ZipArchive zip)
+        {
+            var prefsEntry = zip.CreateEntry(PreferencesBackupService.FileNameInZip);
+            using var entryStream = prefsEntry.Open();
+            using var writer = new StreamWriter(entryStream);
+            writer.Write(PreferencesBackupService.CaptureAsJson());
         }
 
         public static async Task ImportAsync(string zipFilePath, IProgress<double>? progress = null)
@@ -101,10 +221,7 @@ namespace MobilniKucharka.Services.Backup
 
                 foreach (var entry in zip.Entries)
                 {
-                    // Preferences záznam se nikdy neextrahuje jako soubor do AppDataDirectory -
-                    // rozparsuje se rovnou z archivu a zapíše do Preferences.Default. Starší záloha
-                    // vytvořená appkou před touhle funkcí tuhle položku prostě nemá, cyklus na ni
-                    // nikdy nenarazí a zbytek importu proběhne úplně stejně jako dřív.
+                    // Preferences se nikdy neextrahují jako soubor, rozparsují se rovnou z archivu
                     if (PreferencesBackupService.IsPreferencesEntry(entry.Name))
                     {
                         try
@@ -114,11 +231,20 @@ namespace MobilniKucharka.Services.Backup
                             string json = reader.ReadToEnd();
                             PreferencesBackupService.ApplyFromJson(json);
                         }
-                        catch
+                        catch (Exception ex)
                         {
-                            // poškozená/nečitelná položka - zbytek dat (recepty, záložky, fotky) se přesto obnoví normálně
+                            // Poškozená položka, zbytek dat se obnoví normálně
+                            AppLog.WriteError(AppErrorCodes.BackupImport, "Backup", "preferences entry unreadable", ex);
                         }
 
+                        processed++;
+                        progress?.Report((double)processed / total);
+                        continue;
+                    }
+
+                    // Log tohoto zařízení se obnovou nikdy nepřepisuje
+                    if (IsLogEntry(entry.FullName))
+                    {
                         processed++;
                         progress?.Report((double)processed / total);
                         continue;
@@ -132,6 +258,7 @@ namespace MobilniKucharka.Services.Backup
 
                     if (!TryGetDestinationPath(targetDir, entry.FullName, out string destPath))
                     {
+                        AppLog.WriteWarn(AppErrorCodes.BackupImport, "Backup", $"unsafe path skipped: {entry.FullName}");
                         processed++;
                         continue;
                     }
@@ -142,9 +269,10 @@ namespace MobilniKucharka.Services.Backup
                     {
                         entry.ExtractToFile(destPath, overwrite: true);
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // soubor uzamčený systémem/tooling -> přeskočíme (nemělo by jít o uživatelská data)
+                        // Soubor uzamčený systémem/tooling, přeskočíme
+                        AppLog.WriteError(AppErrorCodes.BackupImport, "Backup", $"skipped {entry.FullName}", ex);
                     }
 
                     processed++;
@@ -152,9 +280,7 @@ namespace MobilniKucharka.Services.Backup
                 }
             });
 
-            // Musí proběhnout AŽ PO dokončení Task.Run výše (Preferences už jsou obnovené) a zpátky
-            // na volajícím vlákně (UI) - nastavení Application.Current.UserAppTheme potřebuje UI
-            // vlákno, na rozdíl od samotného zápisu do Preferences.
+            // Až po Task.Run (Preferences už jsou obnovené) a zpátky na UI vlákně
             PreferencesBackupService.ApplyRuntimeSideEffects();
         }
     }

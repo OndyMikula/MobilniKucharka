@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using Android.Net.Sip;
+using System.Globalization;
 using System.Text.Json;
 
 namespace MobilniKucharka.Services.Backup
@@ -49,10 +50,12 @@ namespace MobilniKucharka.Services.Backup
             {
                 model = JsonSerializer.Deserialize<Model>(json);
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                AppLog.WriteError(AppErrorCodes.BackupImport, "Backup", "preferences_backup.json is not valid JSON", ex);
                 return;
             }
+
             if (model == null) return;
 
             if (model.PeopleCount.HasValue) Preferences.Default.Set("PeopleCount", model.PeopleCount.Value);

@@ -265,7 +265,12 @@
   "Spravovat suroviny": "Manage ingredients",
 
   "Záloha dat": "Data backup",
-  "Exportuje všechny recepty, záložky a nastavení do jednoho souboru, který můžeš přenést na jiné zařízení.": "Exports all recipes, bookmarks and settings into one file that you can transfer to another device.",
+  "Vyber, co exportovat (recepty, fotky, nastavení, diagnostický log). Víc souborů se zabalí do .zip, jeden soubor se uloží samostatně.": "Choose what to export (recipes, photos, settings, diagnostic log). Several files are packed into a .zip, a single file is saved on its own.",
+  "Co exportovat": "What to export",
+  "Exportovat": "Export",
+  "Zrušit výběr": "Clear selection",
+  "Vybráno: {0}. Jeden soubor se uloží samostatně, víc souborů jako .zip.": "Selected: {0}. One file is saved on its own, several as a .zip.",
+  "Vybraný soubor není záloha (.zip).": "The selected file is not a backup (.zip).",
   "Exportovat data": "Export data",
   "Exportuji data...": "Exporting data...",
   "Uložit zálohu do zařízení": "Save backup to device",

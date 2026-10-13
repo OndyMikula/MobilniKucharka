@@ -39,6 +39,11 @@
         };
     </script>
     <script>
+        window.mkSetIndeterminate = function (id, value) {
+            var el = document.getElementById(id);
+            if (el) el.indeterminate = value;
+        };
+
         window.mkSelectInput = function (el) {
             if (!el) return;
             el.focus();
