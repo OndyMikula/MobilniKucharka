@@ -489,10 +489,10 @@
             return;
         }
 
-        var recipe = await RecipeLinkShareService.ImportFromLinkAsync(guid);
+        var recipe = await RecipeLinkShareService.ImportFromLinkAsync(guid, ExtractKeyFromLink(link));
         if (recipe == null)
         {
-            await DialogService.ShowAlertAsync(Tr("Odkaz neplatný"), Tr("Tento odkaz na recept už není platný (buď vypršel, nebo už byl použit)."), "OK");
+            await DialogService.ShowAlertAsync(Tr("Odkaz neplatný"), Tr("Tento odkaz na recept není platný (vypršel, už byl použit, nebo je neúplný)."), "OK");
             return;
         }
 
@@ -512,6 +512,12 @@
         if (pathMatch.Success) return pathMatch.Groups[1].Value;
 
         return null;
+    }
+
+    private static string? ExtractKeyFromLink(string link)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(link, @"[#&]k=([A-Za-z0-9_-]+)");
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     private async Task OnCheckForUpdatesClickedAsync()

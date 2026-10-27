@@ -66,7 +66,7 @@
   "Recept naimportován": "Recipe imported",
   "\"{0}\" byl přidán do tvých receptů.": "\"{0}\" has been added to your recipes.",
   "Odkaz neplatný": "Invalid link",
-  "Tento odkaz na recept už není platný (buď vypršel, nebo už byl použit).": "This recipe link is no longer valid (it either expired or has already been used).",
+  "Tento odkaz na recept není platný (vypršel, už byl použit, nebo je neúplný).": "This recipe link isn't valid (it expired, was already used, or is incomplete).",
   "Nová verze je k dispozici": "New version available",
   "Je dostupná nová verze aplikace ({0}). Chceš ji nainstalovat? Všechny recepty, záložky a nastavení zůstanou zachovány.": "A new app version is available ({0}). Do you want to install it? All recipes, bookmarks and settings will be kept.",
   "Pokračovat bez instalace": "Continue without installing",

@@ -35,6 +35,7 @@
         public const string ShareHttp = "MK-SHARE-HTTP";
         public const string ShareJson = "MK-SHARE-JSON";
         public const string ShareIo = "MK-SHARE-IO";
+        public const string ShareCrypto = "MK-SHARE-CRY";
         public const string FeedbackConfig = "MK-FB-CFG";
         public const string FeedbackHttp = "MK-FB-HTTP";
 

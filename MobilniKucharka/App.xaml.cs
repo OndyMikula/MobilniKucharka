@@ -8,6 +8,7 @@ public partial class App : Application
 {
     private static BudgetPlannerService? _database;
     public static string? PendingImportGuid { get; set; }
+    public static string? PendingImportKey { get; set; }
 
     public static BudgetPlannerService Database
     {

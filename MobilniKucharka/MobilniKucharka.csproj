@@ -26,7 +26,7 @@
 		<ApplicationId>com.ondymikula.mobilnikucharka</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.6.9</ApplicationDisplayVersion> <!-- Co vidí user (1.6.9), "- beta" pro oznaceni beta verze -->
+		<ApplicationDisplayVersion>1.7</ApplicationDisplayVersion> <!-- Co vidí user (1.7), "- beta" pro oznaceni beta verze -->
 		<ApplicationVersion>23</ApplicationVersion> <!-- +1 KDYZ CHCES VYDAT NOVOU VERZI	(23) -->
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>

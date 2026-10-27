@@ -325,14 +325,16 @@
         if (!string.IsNullOrWhiteSpace(App.PendingImportGuid))
         {
             string guid = App.PendingImportGuid;
+            string? key = App.PendingImportKey;
             App.PendingImportGuid = null;
-            _ = HandlePendingImportAsync(guid);
+            App.PendingImportKey = null;
+            _ = HandlePendingImportAsync(guid, key);
         }
     }
 
-    private async Task HandlePendingImportAsync(string guid)
+    private async Task HandlePendingImportAsync(string guid, string? key)
     {
-        var recipe = await RecipeLinkShareService.ImportFromLinkAsync(guid);
+        var recipe = await RecipeLinkShareService.ImportFromLinkAsync(guid, key);
         if (recipe != null)
         {
             int newId = await App.Database.ImportSharedRecipeAsync(recipe);
@@ -343,7 +345,7 @@
         }
         else
         {
-            await DialogService.ShowAlertAsync(Tr("Odkaz neplatný"), Tr("Tento odkaz na recept už není platný (buď vypršel, nebo už byl použit)."), "OK");
+            await DialogService.ShowAlertAsync(Tr("Odkaz neplatný"), Tr("Tento odkaz na recept není platný (vypršel, už byl použit, nebo je neúplný)."), "OK");
         }
     }
 

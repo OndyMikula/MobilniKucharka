@@ -205,7 +205,7 @@ namespace MobilniKucharka.Services
             return SecretHeaderRegex().Replace(result, "$1 ***");
         }
 
-        [GeneratedRegex(@"(?i)\b(api[_-]?key|auth[_-]?key|app[_-]?key|app[_-]?id|x-app-key|key|token|password|pwd|secret)=([^&\s""']+)")]
+        [GeneratedRegex(@"(?i)\b(api[_-]?key|auth[_-]?key|app[_-]?key|app[_-]?id|x-app-key|key|token|password|pwd|secret|k)=([^&\s""']+)")]
         private static partial Regex SecretQueryRegex();
 
         [GeneratedRegex(@"(?i)\b(Bearer|DeepL-Auth-Key|Basic)\s+[A-Za-z0-9._\-:+/=]+")]

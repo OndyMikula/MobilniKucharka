@@ -47,8 +47,22 @@ namespace MobilniKucharka.Platforms.Android
             {
                 string? guid = uri.GetQueryParameter("id");
                 if (!string.IsNullOrWhiteSpace(guid))
+                {
+                    App.PendingImportKey = ExtractKey(uri.Fragment);
                     App.PendingImportGuid = guid;
+                }
             }
+        }
+
+        private static string? ExtractKey(string? fragment)
+        {
+            if (string.IsNullOrWhiteSpace(fragment)) return null;
+
+            foreach (string part in fragment.Split('&'))
+            {
+                if (part.StartsWith("k=", StringComparison.Ordinal)) return part[2..];
+            }
+            return null;
         }
 
         private void SetupSystemInsetsListener()
