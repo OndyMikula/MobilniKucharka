@@ -8,6 +8,9 @@ namespace MobilniKucharka.Services
 {
     public enum AppLogLevel { Debug, Info, Warn, Error, Alert }
 
+    // Položka pro developer banner
+    public sealed record LoggedError(DateTime Utc, string Code, string Service, string Message);
+
     // Zápis do log.txt na pozadí, nikdy neblokuje UI vlákno
     public static partial class AppLog
     {
@@ -25,6 +28,23 @@ namespace MobilniKucharka.Services
         private static readonly AsyncLocal<string?> CurrentScope = new();
         private static string? _installId;
         private static int _writerStarted;
+
+        private const int MaxRecentErrors = 40;
+        private static readonly List<LoggedError> RecentErrorBuffer = [];
+        private static readonly Lock ErrorLock = new();
+
+        // Pro developer banner: vyvolá se pro každou ERROR/ALERT řádku
+        public static event Action? ErrorLogged;
+
+        public static IReadOnlyList<LoggedError> GetRecentErrors()
+        {
+            lock (ErrorLock) return [.. RecentErrorBuffer];
+        }
+
+        public static void ClearRecentErrors()
+        {
+            lock (ErrorLock) RecentErrorBuffer.Clear();
+        }
 
         public static string GetLogFilePath() => Path.Combine(FileSystem.AppDataDirectory, "log.txt");
 
@@ -211,10 +231,31 @@ namespace MobilniKucharka.Services
             // Debug řádky jdou jen do Output okna
             if (level == AppLogLevel.Debug) return;
 
+            if (level is AppLogLevel.Error or AppLogLevel.Alert) NotifyError(code, service, message);
+
             if (immediate)
                 WriteBatch(line + Environment.NewLine);
             else
                 Enqueue(new LogItem(line, null));
+        }
+
+        private static void NotifyError(string code, string service, string message)
+        {
+            lock (ErrorLock)
+            {
+                RecentErrorBuffer.Add(new LoggedError(DateTime.UtcNow, code, service, Sanitize(message, MaxMessageChars)));
+                if (RecentErrorBuffer.Count > MaxRecentErrors) RecentErrorBuffer.RemoveAt(0);
+            }
+
+            try
+            {
+                ErrorLogged?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                // Chyba odběratele se nikdy nelogguje znovu (smyčka)
+                Debug.WriteLine($"[AppLog] error subscriber failed: {ex.Message}");
+            }
         }
 
         private static string Sanitize(string? message, int maxChars)

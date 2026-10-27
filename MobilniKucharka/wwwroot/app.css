@@ -2031,3 +2031,53 @@ html, body {
     margin: 4px 0;
     background-color: var(--color-border);
 }
+
+/* Developer error banner */
+.dev-error-banner {
+    flex-shrink: 0;
+    max-height: 45vh;
+    overflow-y: auto;
+    padding: 6px 10px;
+    background-color: var(--color-danger-bg);
+    color: #8B1A1A;
+    font-size: 12px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.dev-error-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.dev-error-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: bold;
+    word-break: break-word;
+}
+
+.dev-error-close {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    padding: 2px 6px;
+    cursor: pointer;
+}
+
+.dev-error-msg {
+    margin-top: 2px;
+    opacity: 0.85;
+    word-break: break-word;
+}
+
+.dev-error-item {
+    padding: 4px 0;
+    border-top: 1px solid rgba(139, 26, 26, 0.2);
+}
+
+.dev-error-item-head {
+    font-weight: bold;
+}

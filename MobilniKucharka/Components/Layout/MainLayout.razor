@@ -5,6 +5,7 @@
 @inject IJSRuntime JSRuntime
 
 <div class="page-shell @(_hideBottomNav ? "no-bottom-nav" : "")">
+    <DevErrorBanner />
     <main class="page-content">
         @Body
     </main>

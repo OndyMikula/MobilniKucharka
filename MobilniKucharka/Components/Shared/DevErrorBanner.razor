@@ -1,0 +1,107 @@
+﻿@namespace MobilniKucharka.Components.Shared
+@implements IDisposable
+@inject NavigationManager NavigationManager
+
+@if (IsDeveloperMode && _groups.Count > 0)
+{
+    var latest = _groups[0];
+
+    <div class="dev-error-banner">
+        <div class="dev-error-head" @onclick="ToggleExpanded">
+            <span class="dev-error-title">⚠ @latest.Code · @latest.Service@(latest.Count > 1 ? $" ×{latest.Count}" : string.Empty)@(_groups.Count > 1 ? $"  (+{_groups.Count - 1})" : string.Empty)</span>
+            <span>@(_expanded ? "▴" : "▾")</span>
+            <button type="button" class="dev-error-close" @onclick="Dismiss" @onclick:stopPropagation="true">✕</button>
+        </div>
+
+        @if (_expanded)
+        {
+            <div class="dev-error-list">
+                @foreach (var group in _groups)
+                {
+                    <div class="dev-error-item">
+                        <div class="dev-error-item-head">@group.LastUtc.ToLocalTime().ToString("HH:mm:ss") · @group.Code · @group.Service@(group.Count > 1 ? $" ×{group.Count}" : string.Empty)</div>
+                        <div class="dev-error-msg">@group.Message</div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="dev-error-msg">@latest.Message</div>
+        }
+    </div>
+}
+
+@code {
+    private sealed record ErrorGroup(string Code, string Service, int Count, DateTime LastUtc, string Message);
+
+    private List<ErrorGroup> _groups = [];
+    private bool _expanded;
+    private bool _disposed;
+    private int _refreshQueued;
+
+    private static bool IsDeveloperMode => Preferences.Default.Get("IsDeveloperMode", false);
+
+    protected override void OnInitialized()
+    {
+        AppLog.ErrorLogged += OnErrorLogged;
+        NavigationManager.LocationChanged += OnLocationChanged;
+        Refresh();
+    }
+
+    // Stejný kód + služba se sloučí do jednoho řádku s počtem
+    private void Refresh()
+    {
+        _groups = [.. AppLog.GetRecentErrors()
+            .GroupBy(e => (e.Code, e.Service))
+            .Select(g => new ErrorGroup(g.Key.Code, g.Key.Service, g.Count(), g.Max(e => e.Utc), g.Last().Message))
+            .OrderByDescending(g => g.LastUtc)];
+    }
+
+    // Dávka chyb se sloučí do jednoho překreslení
+    private void OnErrorLogged()
+    {
+        if (_disposed || Interlocked.Exchange(ref _refreshQueued, 1) == 1) return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await Task.Delay(300);
+            Interlocked.Exchange(ref _refreshQueued, 0);
+            if (_disposed) return;
+
+            Refresh();
+            StateHasChanged();
+        });
+    }
+
+    // Po změně vývojářského režimu v Nastavení se banner přepočítá při navigaci
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (_disposed) return;
+
+        _ = InvokeAsync(() =>
+        {
+            Refresh();
+            StateHasChanged();
+        });
+    }
+
+    private void ToggleExpanded()
+    {
+        _expanded = !_expanded;
+    }
+
+    private void Dismiss()
+    {
+        AppLog.ClearRecentErrors();
+        _groups = [];
+        _expanded = false;
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        AppLog.ErrorLogged -= OnErrorLogged;
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}
