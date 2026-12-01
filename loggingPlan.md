@@ -10,16 +10,16 @@ todos:
     status: completed
   - id: feedback-send
     content: Put recent log.txt into client_payload.logText on bug/idea send; update MobilniKucharka-Feedback send-email.yml body to print it; email fallback attaches the device file
-    status: pending
+    status: completed
   - id: export-picker
-    content: Exportovat data popup (checkbox list like Upravit recepty ve složce) of log.txt and every file that goes into the backup zip; 2+ selected = .zip, exactly 1 = that file alone, delivered to the location the user chooses; same list for Uložit zálohu do zařízení
-    status: pending
-  - id: dev-banner-legal
-    content: Developer-mode non-blocking alert banner on RecipesPage; update LegalContent privacy/notices
-    status: pending
+    content: Exportovat data popup (checkbox list like Upravit recepty ve složce) of log.txt and every file that goes into the backup zip, system files first, thin gray separator, images below, tri-state "Vybrat vše" on top; 2+ selected = .zip, exactly 1 = that file alone, delivered to the location the user chooses; same list for Uložit zálohu do zařízení
+    status: completed
+  - id: dev-banner
+    content: Developer-mode non-blocking alert banner on RecipesPage (LegalContent was already updated in feedback-send and export-picker)
+    status: completed
   - id: clean-build
     content: dotnet build net10.0-android with 0 errors/warnings/messages; fix any CA/IDE diagnostics
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -73,11 +73,11 @@ body: |
   Zařízení a systém:
   ${{ github.event.client_payload.deviceInfo }}
 
-  Diagnostický log (log.txt):
+  Diagnostický log (log.txt, nejnovější řádky první):
   ${{ github.event.client_payload.logText }}
 ```
 
-**Hard GitHub limit:** `client_payload` is ~10 KB total. The app must send **newest lines first**, truncated (`AppLog.ReadRecentText`), leaving room for title/description/deviceInfo. If the local file is larger, only the tail fits in the automatic email. The workflow cannot read the phone’s disk.
+**Hard GitHub limits:** `client_payload` allows at most 10 top-level properties (currently 9: type, title, description, reproSteps, appVersion, language, userEmail, deviceInfo, logText) and ~10 KB in total (the app aims for ~9.5 KB, JSON-escaped length checked after serialization). The app must send **newest lines first**, truncated (`AppLog.ReadRecentText`), leaving room for title/description/deviceInfo. If the local file is larger, only the tail fits in the automatic email. The workflow cannot read the phone’s disk.
 
 **Manual fallback** (“Nebo odeslat manuálně”): attach the real device `log.txt` via `EmailMessage.Attachments` and also append the same recent text to the body (some Android mailers drop attachments).
 
@@ -153,13 +153,13 @@ Public static string constants. Every catch/skip/fail path uses one of these.
 - Line format: `tsUtc | level | code | reqId | installId | svc | phase | attempt | latencyMs | httpStatus | msg`
 - `phase`: `before` | `after` | `retry` | `error` | `alert`
 - Background queue; `Debug.WriteLine` the same line.
-- API: `WriteError`, `WriteBefore`, `WriteAfter`, `ReadRecentText(int maxChars)`, `GetLogFilePath()`, `BeginScope`.
+- API: `WriteInfo`, `WriteDebug` (Output window only, never the file), `WriteWarn`, `WriteError`, `WriteBefore`/`WriteAfter`/`WriteRetry` (HTTP), `WriteAlert`, `WriteFatal` (immediate synchronous write for crashes), `FlushAsync`, `ReadRecentText`/`ReadRecentTextAsync` (newest first), `CreateSnapshotAsync` (copy for the email attachment), `RedactUrl`, `NewRequestId`, `BeginScope`, `HookGlobalHandlers`, `GetLogFilePath`/`GetPreviousLogFilePath`.
 
 Hook once at startup ([`MauiProgram.cs`](MobilniKucharka/MauiProgram.cs) / [`App.xaml.cs`](MobilniKucharka/App.xaml.cs)): `AppDomain.CurrentDomain.UnhandledException` and `TaskScheduler.UnobservedTaskException` → `MK-UNHANDLED` / `MK-TASK-UNOBS`.
 
 ### `LoggedHttp.cs`
 
-Wrap every `_httpClient.GetAsync` / `SendAsync` / `PostAsync` / `GetStringAsync`. Log before and after. One retry on timeout / `HttpRequestException` / 429 / 5xx. Do not retry GitHub Contents DELETE or other 4xx. Keep Spoonacular quota skip (`MK-SPN-QTA`, no network). Preserve `CancellationToken`.
+Wrap every `_httpClient.GetAsync` / `SendAsync` / `PostAsync` / `GetStringAsync` (`LoggedHttp.GetAsync`/`PostAsync`/`SendAsync`; `CancellationToken` is the last parameter; an optional `failureCode` is the per-service code used for failing HTTP statuses). Log before and after. One retry on timeout / `HttpRequestException` / `WebException` / `IOException` / 429 / 5xx, but never when `Connectivity` reports no network (airplane mode must log one `MK-NET-UN` line and return fast). Pass `retry: false` for GitHub Contents PUT/DELETE and quota-costing calls (DeepL translate, Spoonacular, OpenFoodFacts upload, feedback send); other 4xx are never retried. Android reports a missing network through several exception types, so unreachable detection walks the whole exception chain. Exceptions are rethrown after logging and marked so `LoggedHttp.LogUnlessHttp` does not log the same failure again; `ReadJsonAsync`/`ReadStringAsync` log `MK-HTTP-0` for empty or non-JSON bodies. Keep Spoonacular quota skip (`MK-SPN-QTA`, no network). Preserve `CancellationToken`.
 
 ### `LogAlertMonitor.cs`
 
@@ -187,7 +187,11 @@ On **Exportovat data**, do **not** export immediately. Open a `modal-overlay` + 
 
 - Title: `Tr("Co exportovat")` (or similar).
 - List every file `ExportAsync` would include today (`Directory.GetFiles` + same `IsExcludedPath` skip for `.__override__` and hidden tooling folders), **plus** `log.txt` / `log.prev.txt` when they exist, **plus** a virtual row for `preferences_backup.json` (that JSON is not a disk file until zip time).
-- Labels: relative path under AppData (e.g. `kucharka.db3`, `log.txt`, photo names).
+- Labels: relative path under AppData (e.g. `kucharka.db3`, `log.txt`, photo names), with the file size next to each.
+- Order: system files first (db, `preferences_backup.json`, `log.txt`/`log.prev.txt`, other data), then a thin gray separator line, then images (`.jpg/.jpeg/.png/.webp/.gif/.bmp/.heic`).
+- Top row "Vybrat vše" replaces the old text button: a checkbox in the same column as the rows, above them. All selected = checked, none = unchecked, partial = indeterminate "-" (set via `window.mkSetIndeterminate`). Clicking it when fully checked clears everything; otherwise it selects everything.
+- Order: system files first (db, `preferences_backup.json`, `log.txt`/`log.prev.txt`, other data), then a thin gray separator line, then images (`.jpg/.jpeg/.png/.webp/.gif/.bmp/.heic`).
+- Top row "Vybrat vše" replaces the old text button: a checkbox in the same column as the rows, above them. All selected = checked, none = unchecked, partial = indeterminate "-". Clicking it when fully checked clears everything; otherwise it selects everything.
 - Default: **all checked** (one extra tap still equals today’s full backup).
 - Buttons: `Tr("Zrušit")` (close), `Tr("Exportovat")` (run). Zero checked → in-app alert, stay on overlay.
 - Do not use native `<select>`.
@@ -213,7 +217,7 @@ Import (**Načíst data ze zálohy**) stays **zip-only**. A lone `log.txt` or `k
 
 Update the Settings helper line under Záloha dat so it is no longer “always one zip of everything”. Privacy Policy already covers backups; mention that an exported `log.txt` contains diagnostic lines (same contents as a bug report log).
 
-## Privacy / legal
+Update [`LegalContent.cs`](MobilniKucharka/Classes/Legal/LegalContent.cs) Privacy Policy bug/idea bullet: reports include technical device details (model, Android version, screen size, WebView version, network type, no unique device identifiers) and a recent diagnostic log kept on the device (timestamps, error codes, an anonymous random installation id, names of the online services contacted, request addresses with keys and passwords removed - they can contain search terms the user typed - and short error messages). The Overview section also says that an exported log contains the same kind of lines and that the user chooses exactly which files to export. No hardware IDs, no API keys. Legal text stays English, never `Tr()`/DeepL.
 
 Update [`LegalContent.cs`](MobilniKucharka/Classes/Legal/LegalContent.cs) Privacy Policy bug/idea bullet: reports include a recent local diagnostic log (timestamps, anonymous install id, error codes, redacted URLs, truncated query text). No hardware IDs, no API keys. Legal text stays English, never `Tr()`/DeepL.
 
@@ -225,16 +229,18 @@ Update [`LegalContent.cs`](MobilniKucharka/Classes/Legal/LegalContent.cs) Privac
 - No `async void`. No `.GetAwaiter().GetResult()` on the log writer.
 - Public types inside a namespace (CA1050).
 - No `ILogger<T>` at call sites (avoids CA1848).
+- `.editorconfig` turns IDE0130 (namespace vs folder) off on purpose.
+- `CancellationToken` is the last parameter of public async methods (CA1068); use `Windows[0]`-style indexing instead of `FirstOrDefault()` on indexable collections (CA1826).
 - `dotnet build -f net10.0-android` clean, then VS Error List empty.
 
 ## Build order (step by step)
 
-1. **core-logger** - AppErrorCodes, AppLog, LoggedHttp, LogAlertMonitor, global hooks. Done = build clean and a `session start` line in the VS Output window.
-2. **wire-failures** - 2a: HTTP services through LoggedHttp (done); 2b-1: services/data catches (done); 2b-2: pages, layouts, components (done); `DataBackupService`/`PreferencesBackupService` and the Export buttons are coded in step 4.
+1. **core-logger** (done) - AppErrorCodes, AppLog, LoggedHttp, LogAlertMonitor, global hooks. Done = build clean and a `session start` line in the VS Output window.
+2. **wire-failures** (done) - 2a: HTTP services through LoggedHttp (done); 2b-1: services/data catches (done); 2b-2: pages, layouts, components (done); `DataBackupService`/`PreferencesBackupService` and the Export buttons are coded in step 4.
 3. **feedback-send** (done) - logText in client_payload (newest lines first, fitted to the ~10 KB payload), workflow body, manual email fallback with attachment, UI disclosure, LegalContent privacy update.
-4. **export-picker** - Exportovat data / Uložit zálohu popup, ExportSelectedAsync, restore skips log files.
-5. **dev-banner** - Developer-mode alert banner on RecipesPage.
-6. **clean-build** - 0 errors / 0 warnings / 0 messages.
+4. **export-picker** (done) - Exportovat data / Uložit zálohu popup, ExportSelectedAsync, restore skips log files, backup catches coded.
+5. **dev-banner** (done) - Developer-mode strip (`DevLogStrip`, in MainLayout/OnboardingLayout/ModalEntry): 2 newest ERROR/ALERT lines above the header, tap = fullscreen log read from log.txt + log.prev.txt (WARN toggle, copy, hide old); toggled live through `DevMode`.
+6. **clean-build** (done) - 0 errors / 0 warnings / 0 messages after steps 1-5. All six steps are complete.
 
 ## Out of scope
 

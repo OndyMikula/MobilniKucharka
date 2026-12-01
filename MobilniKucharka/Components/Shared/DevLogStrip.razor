@@ -1,0 +1,200 @@
+﻿@namespace MobilniKucharka.Components.Shared
+@implements IDisposable
+@inject IJSRuntime JSRuntime
+
+@if (_devMode)
+{
+    <div class="dev-strip" @onclick="OpenFull">
+        @if (_latest.Count == 0)
+        {
+            <div class="dev-strip-row lvl-ok">✓ @Tr("Dev log: žádné chyby")</div>
+        }
+        else
+        {
+            @foreach (var entry in _latest)
+            {
+                <div class="dev-strip-row @LevelClass(entry)">@FormatRow(entry)</div>
+            }
+        }
+        <span class="dev-strip-count">@(_errorCount > 0 ? $"{_errorCount} " : "")⤢</span>
+    </div>
+}
+
+@if (_devMode && _fullOpen)
+{
+    <div class="dev-full">
+        <div class="dev-full-header">
+            <button type="button" class="icon-btn" @onclick="CloseFull">←</button>
+            <h1 class="hub-title" style="font-size:18px; flex:1;">@Tr("Dev log")</h1>
+            <label class="pref-checkbox-label">
+                <input type="checkbox" checked="@_includeWarn" @onchange="OnWarnToggled" />
+                <span>@Tr("Varování")</span>
+            </label>
+        </div>
+
+        <div class="dev-full-actions">
+            <button type="button" class="btn-action btn-primary" style="height:36px; flex:1;" @onclick="CopyAsync">
+                @(_copied ? Tr("Zkopírováno") : Tr("Zkopírovat"))
+            </button>
+            <button type="button" class="btn-action" style="height:36px; flex:1; background-color:#607D8B;" @onclick="HideOld">
+                @Tr("Skrýt staré")
+            </button>
+        </div>
+
+        <div class="dev-full-list">
+            @if (_visible.Count == 0)
+            {
+                <p class="empty-text">@Tr("Žádné záznamy.")</p>
+            }
+            else
+            {
+                @foreach (var entry in _visible)
+                {
+                    <div class="dev-full-item">
+                        <div class="dev-full-item-head @LevelClass(entry)">@entry.Utc.ToLocalTime().ToString("dd.MM. HH:mm:ss") · @entry.Level · @entry.Code · @entry.Service</div>
+                        <div class="dev-full-item-msg">@entry.Message</div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private const int MaxEntries = 1000;
+
+    // Skrytí starých jen v zobrazení, log.txt zůstává celý
+    private static DateTime _hiddenBeforeUtc = DateTime.MinValue;
+
+    private List<LogEntry> _all = [];
+    private List<LogEntry> _latest = [];
+    private List<LogEntry> _visible = [];
+    private int _errorCount;
+    private bool _devMode;
+    private bool _fullOpen;
+    private bool _includeWarn;
+    private bool _copied;
+    private bool _disposed;
+    private bool _appliedStrip;
+    private int _refreshQueued;
+
+    private static string Tr(string csText) => UiTranslator.Tr(csText);
+
+    private static string FormatRow(LogEntry e) => $"{e.Utc.ToLocalTime():HH:mm:ss} · {e.Code} · {e.Service} · {e.Message}";
+
+    private static string LevelClass(LogEntry e) => e.Level switch
+    {
+        "ERROR" => "lvl-error",
+        "ALERT" => "lvl-alert",
+        _ => "lvl-warn"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        DevMode.Changed += OnDevModeChanged;
+        AppLog.ErrorLogged += OnErrorLogged;
+
+        _devMode = DevMode.IsEnabled;
+        if (_devMode) await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_appliedStrip == _devMode) return;
+        _appliedStrip = _devMode;
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("mkSetDevStrip", _devMode);
+        }
+        catch (Exception ex)
+        {
+            // Nelogovat do AppLog (smyčka)
+            System.Diagnostics.Debug.WriteLine($"[DevLogStrip] JS bridge failed: {ex.Message}");
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _all = await AppLog.ReadEntriesAsync(includeWarn: true, maxEntries: MaxEntries);
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        var shown = _all.Where(e => e.Utc > _hiddenBeforeUtc).ToList();
+        var errors = shown.Where(e => e.Level != "WARN").ToList();
+
+        _latest = [.. errors.Take(2)];
+        _errorCount = errors.Count;
+        _visible = _includeWarn ? shown : errors;
+    }
+
+    private void OnDevModeChanged()
+    {
+        if (_disposed) return;
+
+        _ = InvokeAsync(async () =>
+        {
+            _devMode = DevMode.IsEnabled;
+            if (!_devMode) _fullOpen = false;
+            else await LoadAsync();
+
+            StateHasChanged();
+        });
+    }
+
+    // Dávka chyb se sloučí do jednoho přečtení
+    private void OnErrorLogged()
+    {
+        if (_disposed || !_devMode || Interlocked.Exchange(ref _refreshQueued, 1) == 1) return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await Task.Delay(400);
+            Interlocked.Exchange(ref _refreshQueued, 0);
+            if (_disposed || !_devMode) return;
+
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task OpenFull()
+    {
+        await LoadAsync();
+        _fullOpen = true;
+    }
+
+    private void CloseFull() => _fullOpen = false;
+
+    private void OnWarnToggled(ChangeEventArgs e)
+    {
+        _includeWarn = e.Value is bool b && b;
+        ApplyFilter();
+    }
+
+    private void HideOld()
+    {
+        _hiddenBeforeUtc = DateTime.UtcNow;
+        ApplyFilter();
+    }
+
+    private async Task CopyAsync()
+    {
+        string text = string.Join("\n", _visible.Select(e => $"{e.Utc:O} | {e.Level} | {e.Code} | {e.Service} | {e.Message}"));
+        await Clipboard.Default.SetTextAsync(text);
+
+        _copied = true;
+        StateHasChanged();
+        await Task.Delay(1500);
+        _copied = false;
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        DevMode.Changed -= OnDevModeChanged;
+        AppLog.ErrorLogged -= OnErrorLogged;
+    }
+}

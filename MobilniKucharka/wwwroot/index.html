@@ -24,6 +24,11 @@
 
         window.setSystemTopInset = function (px) {
             document.documentElement.style.setProperty('--system-top-inset', px + 'px');
+            document.documentElement.style.setProperty('--real-top-inset', px + 'px');
+        };
+
+        window.mkSetDevStrip = function (on) {
+            document.documentElement.classList.toggle('has-dev-strip', !!on);
         };
 
         window.mkNavigateBack = function () {

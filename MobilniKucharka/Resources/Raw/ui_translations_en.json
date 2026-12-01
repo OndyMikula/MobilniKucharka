@@ -310,6 +310,12 @@
   "Vývojářský režim": "Developer mode",
   "Vývojářský režim byl aktivován.": "Developer mode has been activated.",
   "Vývojářský režim byl deaktivován.": "Developer mode has been deactivated.",
+  "Dev log": "Dev log",
+  "Dev log: žádné chyby": "Dev log: no errors",
+  "Varování": "Warnings",
+  "Zkopírovat": "Copy",
+  "Skrýt staré": "Hide old",
+  "Žádné záznamy.": "No entries.",
 
   "Tvůj e-mail (nepovinné)": "Your email (optional)",
   "Vyplň, pokud chceš, aby ti vývojář mohl odpovědět": "Fill in if you'd like the developer to be able to reply",

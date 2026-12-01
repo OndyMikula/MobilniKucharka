@@ -643,7 +643,7 @@
         {
             _devModeTapCount = 0;
             _isDeveloperMode = !_isDeveloperMode;
-            Preferences.Default.Set("IsDeveloperMode", _isDeveloperMode);
+            DevMode.Set(_isDeveloperMode);
             UpdateBetaSectionVisibility();
         }
     }

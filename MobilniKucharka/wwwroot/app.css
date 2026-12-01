@@ -2032,52 +2032,115 @@ html, body {
     background-color: var(--color-border);
 }
 
-/* Developer error banner */
-.dev-error-banner {
-    flex-shrink: 0;
-    max-height: 45vh;
-    overflow-y: auto;
-    padding: 6px 10px;
-    background-color: var(--color-danger-bg);
-    color: #8B1A1A;
-    font-size: 12px;
-    border-bottom: 1px solid var(--color-border);
+/* Developer log strip */
+html.has-dev-strip {
+    --system-top-inset: 0px !important;
 }
 
-.dev-error-head {
+.dev-strip {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: calc(var(--real-top-inset, 0px) + 3px) 52px 3px 8px;
+    background-color: #2A1515;
+    cursor: pointer;
+}
+
+.dev-strip-row {
+    font-size: 11px;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dev-strip-count {
+    position: absolute;
+    right: 8px;
+    bottom: 3px;
+    font-size: 11px;
+    color: #FFFFFF;
+}
+
+.dev-strip .lvl-ok {
+    color: #9BE3A8;
+}
+
+.dev-strip .lvl-error {
+    color: #FF8A80;
+}
+
+.dev-strip .lvl-alert {
+    color: #FFB74D;
+}
+
+.dev-strip .lvl-warn {
+    color: #FFE082;
+}
+
+.dev-full {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+}
+
+.dev-full-header {
     display: flex;
     align-items: center;
     gap: 8px;
-    cursor: pointer;
+    padding: calc(8px + var(--real-top-inset, 0px)) 12px 8px 8px;
+    flex-shrink: 0;
 }
 
-.dev-error-title {
-    flex: 1;
-    min-width: 0;
+.dev-full-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 12px 8px 12px;
+    flex-shrink: 0;
+}
+
+.dev-full-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 12px calc(16px + var(--system-nav-inset, 0px)) 12px;
+    -webkit-overflow-scrolling: touch;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.dev-full-item {
+    padding: 6px 0;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.dev-full-item-head {
+    font-size: 12px;
     font-weight: bold;
+}
+
+.dev-full-item-msg {
+    font-size: 12px;
+    color: var(--color-text-secondary);
     word-break: break-word;
 }
 
-.dev-error-close {
-    border: none;
-    background: transparent;
-    color: inherit;
-    font-size: 16px;
-    padding: 2px 6px;
-    cursor: pointer;
+.dev-full .lvl-error {
+    color: var(--color-danger-dark);
 }
 
-.dev-error-msg {
-    margin-top: 2px;
-    opacity: 0.85;
-    word-break: break-word;
+.dev-full .lvl-alert {
+    color: var(--color-warning-dark);
 }
 
-.dev-error-item {
-    padding: 4px 0;
-    border-top: 1px solid rgba(139, 26, 26, 0.2);
-}
-
-.dev-error-item-head {
-    font-weight: bold;
+.dev-full .lvl-warn {
+    color: var(--color-text-muted);
 }

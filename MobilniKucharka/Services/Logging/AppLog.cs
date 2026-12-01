@@ -8,6 +8,9 @@ namespace MobilniKucharka.Services
 {
     public enum AppLogLevel { Debug, Info, Warn, Error, Alert }
 
+    // Položka logu pro developer pruh
+    public sealed record LogEntry(DateTime Utc, string Level, string Code, string Service, string Message);
+
     // Položka pro developer banner
     public sealed record LoggedError(DateTime Utc, string Code, string Service, string Message);
 
@@ -144,8 +147,55 @@ namespace MobilniKucharka.Services
 
         public static async Task<string> ReadRecentTextAsync(int maxChars)
         {
+
             await FlushAsync();
             return ReadRecentText(maxChars);
+        }
+
+        // Nejnovější první, jen WARN/ERROR/ALERT, z log.prev.txt + log.txt
+        public static async Task<List<LogEntry>> ReadEntriesAsync(bool includeWarn, int maxEntries, CancellationToken cancellationToken = default)
+        {
+            await FlushAsync();
+            return await Task.Run(() => ParseEntries(includeWarn, maxEntries), cancellationToken);
+        }
+
+        private static List<LogEntry> ParseEntries(bool includeWarn, int maxEntries)
+        {
+            var result = new List<LogEntry>();
+
+            try
+            {
+                var lines = new List<string>();
+
+                lock (FileLock)
+                {
+                    string previous = GetPreviousLogFilePath();
+                    string current = GetLogFilePath();
+
+                    if (File.Exists(previous)) lines.AddRange(File.ReadLines(previous));
+                    if (File.Exists(current)) lines.AddRange(File.ReadLines(current));
+                }
+
+                for (int i = lines.Count - 1; i >= 0 && result.Count < maxEntries; i--)
+                {
+                    string[] parts = lines[i].Split(" | ", 11);
+                    if (parts.Length < 11) continue;
+
+                    string level = parts[1];
+                    bool wanted = level is "ERROR" or "ALERT" || (includeWarn && level == "WARN");
+                    if (!wanted) continue;
+
+                    if (!DateTime.TryParse(parts[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var utc)) continue;
+
+                    result.Add(new LogEntry(utc, level, parts[2], parts[5], parts[10]));
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[AppLog] {AppErrorCodes.LogIo}: read entries failed: {ex.Message}");
+            }
+
+            return result;
         }
 
         // Kopie celého logu do cache pro přílohu e-mailu (živý soubor se pořád zapisuje)
