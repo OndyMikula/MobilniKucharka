@@ -134,7 +134,7 @@ namespace MobilniKucharka.Services.Data
             await _db.ExecuteAsync("DELETE FROM ShoppingListItem WHERE ListId = ? AND RecipeId = ?", listId, recipeId);
         }
 
-        public async Task AddManualShoppingItemAsync(int listId, LocalProduct product, string name, double amountInProductUnit, string amountText, double displayAmount = 0, string displayUnit = "")
+        public async Task AddManualShoppingItemAsync(int listId, LocalProduct product, string name, double amountInProductUnit, string amountText, double displayAmount = 0, string displayUnit = "", bool isBought = false)
         {
             await EnsureShoppingReadyAsync();
 
@@ -150,7 +150,8 @@ namespace MobilniKucharka.Services.Data
                 Unit = hasAmount ? product.Unit : string.Empty,
                 AmountText = hasAmount ? string.Empty : amountText,
                 DisplayAmount = hasAmount ? displayAmount : 0,
-                DisplayUnit = hasAmount ? displayUnit : string.Empty
+                DisplayUnit = hasAmount ? displayUnit : string.Empty,
+                IsBought = isBought
             });
         }
 
@@ -160,6 +161,32 @@ namespace MobilniKucharka.Services.Data
             await _db.ExecuteAsync("DELETE FROM ShoppingListItem WHERE ListId = ? AND ProductId = ? AND Unit = ?", listId, productId, unit);
         }
 
+        // Označí všechny položky řádku jako koupené / nekoupené
+        public async Task SetShoppingEntryBoughtAsync(int listId, int productId, string unit, bool bought)
+        {
+            await EnsureShoppingReadyAsync();
+            await _db.ExecuteAsync("UPDATE ShoppingListItem SET IsBought = ? WHERE ListId = ? AND ProductId = ? AND Unit = ?", bought ? 1 : 0, listId, productId, unit);
+        }
+
+        // Naposledy použité množství suroviny v nákupních seznamech (pro předvyplnění)
+        public async Task<(LocalProduct Product, double Amount, string Unit)?> GetShoppingDefaultsAsync(string name)
+        {
+            await EnsureShoppingReadyAsync();
+
+            var product = FindProductByNameReadOnly(name, await GetProductsCachedAsync(), await GetAliasesCachedAsync());
+            if (product == null) return null;
+
+            var items = await _db.Table<ShoppingListItem>().Where(i => i.ProductId == product.Id).ToListAsync();
+            var last = items.Where(i => i.Amount > 0).OrderByDescending(i => i.Id).FirstOrDefault();
+
+            if (last == null) return (product, 0, product.Unit);
+
+            return last.DisplayAmount > 0 && !string.IsNullOrEmpty(last.DisplayUnit)
+                ? (product, last.DisplayAmount, last.DisplayUnit)
+                : (product, last.Amount, last.Unit);
+        }
+
+        // Spojí stejnou surovinu z více receptů do jednoho řádku
         // Spojí stejnou surovinu z více receptů do jednoho řádku
         private static List<ShoppingListEntry> BuildShoppingEntries(IEnumerable<ShoppingListItem> items, Dictionary<int, LocalProduct> products)
         {
@@ -198,7 +225,8 @@ namespace MobilniKucharka.Services.Data
                     IsUnpriced = amount > 0 && price <= 0,
                     EditAmount = amount > 0 ? shownAmount : 0,
                     EditUnit = amount > 0 ? shownUnit : string.Empty,
-                    EditPrice = editPrice
+                    EditPrice = editPrice,
+                    IsBought = group.All(i => i.IsBought)
                 });
             }
 

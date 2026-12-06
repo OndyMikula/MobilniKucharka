@@ -30,6 +30,9 @@ namespace MobilniKucharka.Classes.Shopping
         // Množství tak, jak ho uživatel zadal (např. 50 l)
         public double DisplayAmount { get; set; }
         public string DisplayUnit { get; set; } = string.Empty;
+
+        // Koupeno (přeškrtnuto), sqlite-net přidá sloupec sám, staré řádky = false
+        public bool IsBought { get; set; }
     }
 
     public class ShoppingListSummary
@@ -54,6 +57,7 @@ namespace MobilniKucharka.Classes.Shopping
         public double EditAmount { get; set; }
         public string EditUnit { get; set; } = string.Empty;
         public double EditPrice { get; set; }
+        public bool IsBought { get; set; }
     }
 
     public class ShoppingSelectionModel

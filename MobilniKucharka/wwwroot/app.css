@@ -289,7 +289,7 @@ html, body {
 .nav-bar {
     display: flex;
     flex-direction: column;
-    background-color: var(--color-nav-bg);
+    background-color: var(--color-bg);
     flex-shrink: 0;
     z-index: 10;
 }
@@ -1767,6 +1767,61 @@ html, body {
 }
 
 /* Shopping list */
+.shopping-row {
+    padding: 12px 0;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.shopping-row.bought .ingredient-name,
+.shopping-row.bought .ingredient-amount,
+.shopping-row.bought .ingredient-cost {
+    text-decoration: line-through;
+    opacity: 0.5;
+}
+
+/* Seznam návrhů je v dolní liště, takže nad polem */
+.shopping-add-footer .ingredient-suggestions {
+    margin-bottom: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    max-height: 170px;
+    overflow-y: auto;
+}
+
+.shopping-card-side {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.shopping-bin-btn {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    color: var(--color-danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+    .shopping-bin-btn:focus,
+    .shopping-bin-btn:active {
+        outline: none;
+        background: transparent;
+    }
+
+/* Klepnutí na koš nesmí zašednout celou kartu */
+.shopping-card:has(.shopping-bin-btn:active) {
+    transform: none;
+    background-color: var(--color-surface-card);
+}
 
 .shopping-add-row {
     display: grid;
@@ -1779,6 +1834,10 @@ html, body {
         font-size: 13px;
         padding: 10px 6px;
     }
+
+.shopping-add-footer {
+    border-top: none;
+}
 
 .shopping-amount-btn {
     text-align: left;
@@ -1848,6 +1907,25 @@ html, body {
     font-weight: 800;
     color: var(--color-text);
 }
+
+/* Návrhy se rozbalí přes seznam hned pod polem */
+.shopping-suggest-wrap {
+    position: relative;
+}
+
+    .shopping-suggest-wrap .ingredient-suggestions {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        z-index: 8;
+        max-height: 170px;
+        overflow-y: auto;
+        margin-bottom: 0;
+        border-top: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-md);
+    }
 
 /* In-app dialogs */
 .dialog-overlay {

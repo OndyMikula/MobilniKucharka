@@ -20,7 +20,7 @@
              systémovými tlačítky zpět/domů/přehled aplikací. Výška 0 na zařízeních/OS verzích,
              kde k překryvu vůbec nedochází. -->
         <BoxView Grid.Row="1" x:Name="SystemNavInsetSpacer" HeightRequest="0"
-                 Color="{AppThemeBinding Light=#E0E0E0, Dark=#1F1F1F}" />
+                 Color="{AppThemeBinding Light=#F5F5F5, Dark=#121212}" />
 
     </Grid>
 

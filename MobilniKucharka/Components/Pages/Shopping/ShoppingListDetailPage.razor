@@ -1,6 +1,7 @@
 ﻿@page "/shopping-list/{Id:int}"
 @namespace MobilniKucharka.Components.Pages.Shopping
 @using System.Globalization
+@implements IDisposable
 @inject IDialogService DialogService
 @inject IJSRuntime JSRuntime
 @inject NavigationManager NavigationManager
@@ -15,7 +16,7 @@
         }
     </div>
 
-    <div class="create-recipe-body">
+    <div class="create-recipe-body" style="flex:1 0 auto;">
         @if (_isLoading)
         {
             <div class="skeleton-card"></div>
@@ -39,18 +40,17 @@
                 </div>
             }
 
-            <!-- Přidání suroviny -->
-            <div class="form-group">
+            <div class="shopping-suggest-wrap">
                 <div class="shopping-add-row">
                     <input type="text" class="form-input" placeholder="@Tr("Název ingredience")"
                            value="@_addName"
-                           @oninput="(e) => _addName = e.Value?.ToString() ?? string.Empty"
+                           @oninput="OnNameInput"
                            @onfocus="() => _showSuggestions = true"
                            @onblur="OnNameBlurredAsync" />
                     <button type="button" class="form-input shopping-amount-btn @(_hasAmount ? "" : "empty")" @onclick="OnPickAmountClickedAsync">@AmountButtonText</button>
                     <input type="text" inputmode="decimal" class="form-input" placeholder="@Tr("Cena (Kč)")"
                            value="@_addPriceText"
-                           @oninput="(e) => _addPriceText = e.Value?.ToString() ?? string.Empty" />
+                           @oninput="OnPriceInput" />
                 </div>
 
                 @if (_showSuggestions)
@@ -61,17 +61,13 @@
                         <div class="ingredient-suggestions">
                             @foreach (var suggestion in suggestions)
                             {
-                                <button type="button" class="ingredient-suggestion-item" @onclick="() => OnSuggestionPicked(suggestion)">
+                                <button type="button" class="ingredient-suggestion-item" @onclick="() => OnSuggestionPickedAsync(suggestion)">
                                     @suggestion
                                 </button>
                             }
                         </div>
                     }
                 }
-
-                <button type="button" class="btn-action btn-success" style="margin-top:6px;" @onclick="OnAddIngredientClickedAsync">
-                    @Tr("➕ Přidat ingredienci")
-                </button>
             </div>
 
             @if (_entries.Count == 0)
@@ -87,7 +83,13 @@
                 <div class="detail-card">
                     @foreach (var entry in FilteredEntries)
                     {
-                        <div class="ingredient-row" @onclick="() => OnEntryClicked(entry)">
+                        <div class="ingredient-row shopping-row @(entry.IsBought ? "bought" : "")" @key="(entry.ProductId, entry.Unit)"
+                             @onpointerdown="() => OnRowPointerDown(entry)"
+                             @onpointerup="CancelHold"
+                             @onpointerleave="CancelHold"
+                             @onpointercancel="CancelHold"
+                             @onclick="() => OnRowClickedAsync(entry)"
+                             @oncontextmenu:preventDefault="true">
                             <span class="ingredient-name">@entry.Name</span>
                             <span class="ingredient-amount">@entry.AmountText</span>
                             <span class="ingredient-cost">@FormatEntryPrice(entry)</span>
@@ -98,15 +100,58 @@
             }
         }
     </div>
+
+@if (_editEntry != null)
+{
+    <div class="modal-overlay">
+        <div class="modal-card" @onclick:stopPropagation="true">
+            <h2 class="modal-title">@_editEntry.Name</h2>
+
+            <div class="form-group">
+                <label class="form-label">@Tr("Množství")</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" inputmode="decimal" class="form-input" style="flex:1; min-width:0;"
+                           value="@_editAmountText"
+                           @oninput="(e) => _editAmountText = e.Value?.ToString() ?? string.Empty" />
+                    <OptionPicker Options="UnitOptions" Value="@_editUnit" ValueChanged="@((string v) => _editUnit = v)" Title="@Tr("Vyber jednotku")" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">@Tr("Cena (Kč)")</label>
+                <input type="text" inputmode="decimal" class="form-input"
+                       value="@_editPriceText"
+                       @oninput="(e) => _editPriceText = e.Value?.ToString() ?? string.Empty" />
+            </div>
+
+            <div style="display:flex; gap:10px;">
+                <button type="button" class="btn-action" style="background-color:var(--color-danger); flex:1; padding:0 6px;" @onclick="OnEditRemoveAsync">@Tr("Odebrat ze seznamu")</button>
+                <button type="button" class="btn-action btn-success" style="flex:1;" @onclick="OnEditSaveAsync">@Tr("Uložit")</button>
+            </div>
+            <button type="button" class="btn-action" style="background-color:#9E9E9E;" @onclick="CloseEdit">@Tr("Zrušit")</button>
+        </div>
+    </div>
+}
+
+    @if (_list != null)
+    {
+        <div class="sticky-action-footer shopping-add-footer">
+            <button type="button" class="btn-action btn-success" @onclick="OnAddIngredientClickedAsync">
+                @Tr("➕ Přidat ingredienci")
+            </button>
+        </div>
+    }
 </div>
 
 <GroupedActionMenu @bind-IsOpen="_showOptionsMenu" Groups="_optionsMenuGroups" CancelLabel="@Tr("Zrušit")" />
-<GroupedActionMenu @bind-IsOpen="_showEntryMenu" Groups="_entryMenuGroups" Title="@_entryMenuTitle" CancelLabel="@Tr("Zrušit")" />
 
 @code {
     [Parameter] public int Id { get; set; }
 
+    private const int HoldMs = 500;
+
     private static readonly string[] ShoppingUnits = ["g", "kg", "ml", "l", "lžíce", "lžička", "ks"];
+    private static readonly List<(string Value, string Label)> UnitOptions = [.. ShoppingUnits.Select(u => (u, u))];
 
     private ShoppingList? _list;
     private List<ShoppingListEntry> _entries = [];
@@ -123,11 +168,21 @@
     private bool _showSuggestions;
     private List<string> _nameSuggestions = [];
 
+    // Vybraná surovina z návrhů a cena načtená z uložené vlastní ceny
+    private LocalProduct? _pickedProduct;
+    private bool _priceFromSaved;
+
+    private CancellationTokenSource? _holdCts;
+    private bool _holdFired;
+
+    private ShoppingListEntry? _editEntry;
+    private string _editAmountText = string.Empty;
+    private string _editUnit = "g";
+    private string _editPriceText = string.Empty;
+    private string _editPriceBefore = string.Empty;
+
     private bool _showOptionsMenu;
     private List<ActionMenuGroup> _optionsMenuGroups = [];
-    private bool _showEntryMenu;
-    private string _entryMenuTitle = string.Empty;
-    private List<ActionMenuGroup> _entryMenuGroups = [];
 
     private static string Tr(string csText) => UiTranslator.Tr(csText);
 
@@ -212,7 +267,7 @@
                         && !string.Equals(TextNormalizationHelper.NormalizeForComparison(s), normalizedTyped, StringComparison.Ordinal))
             .OrderByDescending(s => TextNormalizationHelper.NormalizeForComparison(s).StartsWith(normalizedTyped, StringComparison.Ordinal))
             .ThenBy(s => s)
-            .Take(8)
+            .Take(6)
             .ToList();
     }
 
@@ -223,10 +278,70 @@
         _showSuggestions = false;
     }
 
-    private void OnSuggestionPicked(string suggestion)
+    private void OnNameInput(ChangeEventArgs e)
+    {
+        _addName = e.Value?.ToString() ?? string.Empty;
+        _pickedProduct = null;
+
+        if (_priceFromSaved)
+        {
+            _addPriceText = string.Empty;
+            _priceFromSaved = false;
+        }
+    }
+
+    private void OnPriceInput(ChangeEventArgs e)
+    {
+        _addPriceText = e.Value?.ToString() ?? string.Empty;
+        _priceFromSaved = false;
+    }
+
+    // Návrh načte i množství, jednotku a vlastní cenu z uloženého stavu
+    private async Task OnSuggestionPickedAsync(string suggestion)
     {
         _addName = suggestion;
         _showSuggestions = false;
+        _pickedProduct = null;
+        _priceFromSaved = false;
+        _addPriceText = string.Empty;
+
+        var defaults = await App.Database.GetShoppingDefaultsAsync(suggestion);
+        if (defaults == null) return;
+
+        var (product, amount, unit) = defaults.Value;
+        _pickedProduct = product;
+
+        if (amount > 0)
+        {
+            _addAmount = amount;
+            _addUnit = unit;
+            _hasAmount = true;
+        }
+        else
+        {
+            _hasAmount = false;
+            _addUnit = ShoppingUnits.Contains(product.Unit) ? product.Unit : "g";
+        }
+
+        RefreshSavedPrice();
+    }
+
+    // Uložená vlastní cena přepočtená na zadané množství
+    private void RefreshSavedPrice()
+    {
+        _priceFromSaved = false;
+        _addPriceText = string.Empty;
+
+        if (_pickedProduct is not { HasManualPrice: true } product || !_hasAmount) return;
+
+        double pieceWeight = product.TypicalUnitWeightGrams > 0 ? product.TypicalUnitWeightGrams : 60;
+        double? converted = NutritionEstimationService.ConvertToProductUnit(
+            $"{_addAmount.ToString(CultureInfo.InvariantCulture)} {_addUnit}", product.Unit, pieceWeight);
+
+        if (converted == null || converted <= 0) return;
+
+        _addPriceText = Math.Round(converted.Value * product.ManualPrice, 2).ToString("0.##", CultureInfo.InvariantCulture);
+        _priceFromSaved = true;
     }
 
     private async Task OnPickAmountClickedAsync()
@@ -243,6 +358,7 @@
         if (text.Length == 0)
         {
             _hasAmount = false;
+            if (_priceFromSaved) RefreshSavedPrice();
             return;
         }
 
@@ -255,6 +371,8 @@
         _addAmount = value;
         _addUnit = result.Value.Unit;
         _hasAmount = true;
+
+        if (_priceFromSaved) RefreshSavedPrice();
     }
 
     // Převede množství na jednotku produktu (pro cenu), zadanou jednotku si ponechá pro zobrazení
@@ -289,7 +407,7 @@
 
         string amountText = hasAmount ? $"{amount:0.##} {unit}" : fallbackText;
         await App.Database.AddManualShoppingItemAsync(_list.Id, product, name, amountInProductUnit, amountText,
-            hasAmount ? amount : 0, hasAmount ? unit : string.Empty);
+            hasAmount ? amount : 0, hasAmount ? unit : string.Empty, replacing?.IsBought ?? false);
 
         return true;
     }
@@ -305,7 +423,8 @@
             return;
         }
 
-        bool hasPrice = !string.IsNullOrWhiteSpace(_addPriceText);
+        // Cena načtená z uložené ceny se znovu neukládá
+        bool hasPrice = !_priceFromSaved && !string.IsNullOrWhiteSpace(_addPriceText);
         double price = 0;
 
         if (hasPrice && !TryParseNumber(_addPriceText, out price))
@@ -329,48 +448,79 @@
         _addPriceText = string.Empty;
         _hasAmount = false;
         _showSuggestions = false;
+        _pickedProduct = null;
+        _priceFromSaved = false;
 
         _nameSuggestions = await App.Database.GetAllProductNameSuggestionsAsync();
         await ReloadEntriesAsync();
     }
 
-    private void OnEntryClicked(ShoppingListEntry entry)
+    // Podržení řádku otevře úpravu, krátké klepnutí přepne koupeno
+    private void OnRowPointerDown(ShoppingListEntry entry)
     {
-        _entryMenuTitle = entry.Name;
-        _entryMenuGroups =
-        [
-            new ActionMenuGroup
-            {
-                Items = [new() { Icon = "✏️", Label = Tr("Upravit"), OnClick = EventCallback.Factory.Create(this, () => OnEditEntryAsync(entry)) }]
-            },
-            new ActionMenuGroup
-            {
-                Items = [new() { Icon = "🗑️", Label = Tr("Odebrat ze seznamu"), IsDestructive = true, OnClick = EventCallback.Factory.Create(this, () => RemoveEntryAsync(entry)) }]
-            }
-        ];
-        _showEntryMenu = true;
+        _holdFired = false;
+        _holdCts?.Cancel();
+        _holdCts?.Dispose();
+        _holdCts = new CancellationTokenSource();
+        _ = HoldAsync(entry, _holdCts.Token);
     }
 
-    // Úprava nahradí řádek jednou ruční položkou
-    private async Task OnEditEntryAsync(ShoppingListEntry entry)
+    private async Task HoldAsync(ShoppingListEntry entry, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(HoldMs, cancellationToken);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        _holdFired = true;
+        if (_editEntry == null) OpenEdit(entry);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void CancelHold() => _holdCts?.Cancel();
+
+    private async Task OnRowClickedAsync(ShoppingListEntry entry)
+    {
+        if (_holdFired)
+        {
+            _holdFired = false;
+            return;
+        }
+
+        await ToggleBoughtAsync(entry);
+    }
+
+    private async Task ToggleBoughtAsync(ShoppingListEntry entry)
     {
         if (_list == null) return;
 
-        string priceBefore = entry.EditPrice > 0 ? entry.EditPrice.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        entry.IsBought = !entry.IsBought;
+        await App.Database.SetShoppingEntryBoughtAsync(_list.Id, entry.ProductId, entry.Unit, entry.IsBought);
+    }
 
-        var result = await DialogService.ShowAmountPromptAsync(
-            entry.Name, Tr("Uprav množství a cenu."), ShoppingUnits,
-            Tr("Uložit"), Tr("Zrušit"), placeholder: Tr("Množství"),
-            initialValue: entry.EditAmount > 0 ? entry.EditAmount.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty,
-            initialUnit: string.IsNullOrEmpty(entry.EditUnit) ? entry.Unit : entry.EditUnit,
-            secondPlaceholder: Tr("Cena (Kč)"),
-            secondInitialValue: priceBefore,
-            secondSuffix: "CZK");
+    private void OpenEdit(ShoppingListEntry entry)
+    {
+        _editEntry = entry;
+        _editAmountText = entry.EditAmount > 0 ? entry.EditAmount.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        _editUnit = !string.IsNullOrEmpty(entry.EditUnit) ? entry.EditUnit : (ShoppingUnits.Contains(entry.Unit) ? entry.Unit : "g");
+        _editPriceBefore = entry.EditPrice > 0 ? entry.EditPrice.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        _editPriceText = _editPriceBefore;
+    }
 
-        if (result == null) return;
+    private void CloseEdit() => _editEntry = null;
 
-        string amountText = result.Value.Text.Trim();
-        string priceText = result.Value.SecondText.Trim();
+    // Úprava nahradí řádek jednou ruční položkou
+    private async Task OnEditSaveAsync()
+    {
+        var entry = _editEntry;
+        if (_list == null || entry == null) return;
+
+        string amountText = _editAmountText.Trim();
+        string priceText = _editPriceText.Trim();
 
         bool hasAmount = amountText.Length > 0;
         double amount = 0;
@@ -381,8 +531,7 @@
         }
 
         // Cena se přepíše jen když ji uživatel změnil
-        bool priceChanged = priceText != priceBefore;
-        bool hasPrice = priceChanged && priceText.Length > 0;
+        bool hasPrice = priceText != _editPriceBefore && priceText.Length > 0;
         double price = 0;
         if (hasPrice && !TryParseNumber(priceText, out price))
         {
@@ -400,9 +549,19 @@
         if (product == null) return;
 
         string fallbackText = entry.EditAmount > 0 ? string.Empty : entry.AmountText;
-        if (!await CommitAsync(product, entry.Name, hasAmount, amount, result.Value.Unit, hasPrice, price, entry, fallbackText)) return;
+        if (!await CommitAsync(product, entry.Name, hasAmount, amount, _editUnit, hasPrice, price, entry, fallbackText)) return;
 
+        _editEntry = null;
         await ReloadEntriesAsync();
+    }
+
+    private async Task OnEditRemoveAsync()
+    {
+        var entry = _editEntry;
+        _editEntry = null;
+        if (entry == null) return;
+
+        await RemoveEntryAsync(entry);
     }
 
     private async Task RemoveEntryAsync(ShoppingListEntry entry)
@@ -477,5 +636,11 @@
             AppLog.WriteWarn(AppErrorCodes.UiJs, "ShoppingList", $"mkNavigateBack failed: {ex.Message}");
             NavigationManager.NavigateTo("/shopping-list");
         }
+    }
+
+    public void Dispose()
+    {
+        _holdCts?.Cancel();
+        _holdCts?.Dispose();
     }
 }
