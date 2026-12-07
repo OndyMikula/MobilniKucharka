@@ -298,8 +298,8 @@ html, body {
     position: relative;
     display: flex;
     align-items: stretch;
-    height: 68px;
-    padding: 8px 8px 10px 8px;
+    height: 72px;
+    padding: 6px 8px 8px 8px;
 }
 
 .nav-bar-inset-spacer {
@@ -311,15 +311,15 @@ html, body {
 }
 
 .nav-pill {
-    --pill-w: 70px;
-    --pill-h: 50px;
+    --pill-w: 76px;
+    --pill-h: 56px;
     position: absolute;
-    top: calc(8px + (100% - 18px - var(--pill-h)) / 2);
+    top: calc(6px + (100% - 14px - var(--pill-h)) / 2);
     left: calc(8px + (var(--tab-index, 0) + 0.5) * ((100% - 16px) / 4) - var(--pill-w) / 2);
     width: var(--pill-w);
     height: var(--pill-h);
     background-color: var(--color-pill-bg);
-    border-radius: calc(var(--pill-h) / 2);
+    border-radius: 20px;
     transition: left var(--transition-normal);
     z-index: 0;
     pointer-events: none;
@@ -331,18 +331,18 @@ html, body {
     flex: 1 1 0;
     border: none;
     background: transparent;
-    font-weight: bold;
-    font-size: 14px;
     color: var(--color-nav-text);
     margin: 0 3px;
-    padding: 0 4px;
+    padding: 0 2px;
     border-radius: 10px;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: color var(--transition-normal);
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 3px;
 }
 
     .nav-button:focus,
@@ -356,9 +356,16 @@ html, body {
     }
 
 .nav-icon {
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     display: block;
+}
+
+.nav-label {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
 }
 
 /* Hub Pages Layout */

@@ -10,12 +10,14 @@
                 <path d="M2 12.5 12 3l10 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                 <path d="M5 13v7a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-7l-7-6.2z" fill="currentColor" />
             </svg>
+            <span class="nav-label">@Tr("Recepty")</span>
         </button>
         <button type="button" class="nav-button @(ActiveTab == AppTab.Search ? "active" : "")" aria-label="@Tr("Hledat")" @onclick="() => SelectTab(AppTab.Search)">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6" />
                 <path d="M14.8 14.8 21 21" fill="none" stroke="currentColor" stroke-width="3" />
             </svg>
+            <span class="nav-label">@Tr("Hledat")</span>
         </button>
         <button type="button" class="nav-button @(ActiveTab == AppTab.ShoppingList ? "active" : "")" aria-label="@Tr("Nákupní seznam")" @onclick="() => SelectTab(AppTab.ShoppingList)">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -26,11 +28,13 @@
                 <rect x="7.6" y="17" width="2.4" height="2.4" />
                 <path d="M12.5 10.2h4M12.5 14.2h4M12.5 18.2h4" />
             </svg>
+            <span class="nav-label">@Tr("Seznamy")</span>
         </button>
         <button type="button" class="nav-button @(ActiveTab == AppTab.Bookmarks ? "active" : "")" aria-label="@Tr("Záložky")" @onclick="() => SelectTab(AppTab.Bookmarks)">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M7 3.5h10a2 2 0 0 1 2 2v15.2l-7-4.4-7 4.4V5.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
             </svg>
+            <span class="nav-label">@Tr("Záložky")</span>
         </button>
     </div>
 
