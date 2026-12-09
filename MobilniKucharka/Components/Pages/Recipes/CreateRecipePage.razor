@@ -60,12 +60,7 @@
                                @onfocus="() => OnIngredientNameFocused(row)" @onblur="OnIngredientNameBlurredAsync" />
                         <input type="text" inputmode="@(row.Unit == CustomUnitKey ? "text" : "decimal")" class="form-input" placeholder="@GetAmountPlaceholder(row.Unit)"
                                value="@row.Amount" @oninput="(e) => OnIngredientFieldChanged(row, amount: e.Value?.ToString())" />
-                        <select class="form-select" value="@row.Unit" @onchange="(e) => OnIngredientUnitChanged(row, e.Value?.ToString())">
-                            @foreach (var unit in UnitOptions)
-                            {
-                                <option value="@unit">@Tr(unit)</option>
-                            }
-                        </select>
+                        <OptionPicker Options="UnitPickerOptions" Value="@row.Unit" ValueChanged="@((string v) => OnIngredientUnitChanged(row, v))" Title="@Tr("Vyber jednotku")" />
                     </div>
                     @if (_activeSuggestionRow == row)
                     {
@@ -213,6 +208,7 @@
 
     private const string CustomUnitKey = "Vlastní";
     private static readonly string[] UnitOptions = [CustomUnitKey, "g", "kg", "ml", "l", "lžíce", "lžička", "ks"];
+    private List<(string Value, string Label)> UnitPickerOptions => [.. UnitOptions.Select(u => (u, Tr(u)))];
     private static readonly string[] DefaultTags = ["Hrnec", "Pánev", "Odměrka", "Struhadlo", "Miska", "Mísa", "Pekáč"];
 
     private List<IngredientRowModel> _ingredientRows = [];
@@ -271,7 +267,7 @@
         {
             // Návrhy jsou jen pomůcka - selhání nesmí zablokovat zbytek stránky (ingredience/
             // kroky), takže se bez nich prostě pokračuje dál.
-            System.Diagnostics.Debug.WriteLine($"Chyba při načítání návrhů ingrediencí: {ex.Message}");
+            AppLog.WriteError(AppErrorCodes.UiCreate, "CreateRecipe", "ingredient suggestions failed to load", ex);
             _ingredientNameSuggestions = [];
         }
 
@@ -490,6 +486,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.ImgPick, "CreateRecipe", "image pick failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Nepodařilo se načíst obrázek")}: {ex.Message}", "OK");
         }
     }
@@ -659,6 +656,10 @@
                 await InvokeAsync(TriggerAutoSaveAsync);
             }
             catch (TaskCanceledException) { }
+            catch (Exception ex)
+            {
+                AppLog.WriteError(AppErrorCodes.UiCreate, "CreateRecipe", "autosave failed", ex);
+            }
         });
     }
 
@@ -764,6 +765,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.UiCreate, "CreateRecipe", "recipe save failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba při ukládání"), $"{Tr("Recept se nepodařilo uložit.")}\n{Tr("Detail")}: {ex.Message}", "OK");
         }
     }
@@ -784,8 +786,9 @@
         {
             await JSRuntime.InvokeVoidAsync("mkNavigateBack");
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "CreateRecipe", $"mkNavigateBack failed: {ex.Message}");
             NavigationManager.NavigateTo("/recipes");
         }
     }
@@ -845,11 +848,17 @@
 
     private async void OnNavigatingAway(object? sender, LocationChangedEventArgs e)
     {
-        // Jen u NOVÉHO receptu (_isEditingExisting == false) - u editace existujícího konceptu se
-        // nikdy nic nemaže, ať uživatel omylem nepřijde o recept, který jen dočasně vyprázdnil.
-        if (!_isEditingExisting && _currentRecipeId.HasValue && !HasMeaningfulContent())
+        try
         {
-            await App.Database.DeleteRecipeAsync(_currentRecipeId.Value);
+            // Jen u NOVÉHO receptu - u editace existujícího konceptu se nikdy nic nemaže
+            if (!_isEditingExisting && _currentRecipeId.HasValue && !HasMeaningfulContent())
+            {
+                await App.Database.DeleteRecipeAsync(_currentRecipeId.Value);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteError(AppErrorCodes.UiCreate, "CreateRecipe", "empty draft cleanup failed", ex);
         }
     }
 

@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using MobilniKucharka.Services;
+using System.Text.Json;
 
 namespace MobilniKucharka.Classes.Recipe.Sharing
 {
@@ -89,6 +90,7 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
             }
             catch (JsonException)
             {
+                AppLog.WriteError(AppErrorCodes.RecipeJson, "RecipeShare", "recipe file is not valid JSON");
                 throw new InvalidOperationException("Tento soubor nejde přečíst jako recept (poškozený nebo neplatný JSON).");
             }
 
@@ -108,8 +110,9 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
                         await File.WriteAllBytesAsync(photoDestPath, bytes);
                     }
                 }
-                catch (FormatException)
+                catch (FormatException ex)
                 {
+                    AppLog.WriteError(AppErrorCodes.ShareIo, "RecipeShare", "photo is not valid base64, imported without it", ex);
                 }
             }
 
@@ -179,8 +182,9 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
                 var list = JsonSerializer.Deserialize<List<string>>(rawJson);
                 return list != null ? JsonSerializer.Serialize(list) : "[]";
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                AppLog.WriteError(AppErrorCodes.RecipeJson, "RecipeShare", "nested JSON field unreadable, replaced by []", ex);
                 return "[]";
             }
         }

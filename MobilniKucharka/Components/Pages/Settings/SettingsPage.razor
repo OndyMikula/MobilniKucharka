@@ -74,7 +74,7 @@
         <!-- ZÁLOHA DAT -->
         <div class="form-group" style="margin-top:10px;">
             <label class="form-label">@Tr("Záloha dat")</label>
-            <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Exportuje všechny recepty, záložky a nastavení do jednoho souboru, který můžeš přenést na jiné zařízení.")</span>
+            <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Vyber, co exportovat (recepty, fotky, nastavení, diagnostický log). Víc souborů se zabalí do .zip, jeden soubor se uloží samostatně.")</span>
             <button type="button" class="btn-action btn-primary" @onclick="OnExportDataClickedAsync">@Tr("Exportovat data")</button>
             <button type="button" class="btn-action" style="background-color:#607D8B;" @onclick="OnSaveDataToDeviceClickedAsync">@Tr("Uložit zálohu do zařízení")</button>
             <button type="button" class="btn-action" style="background-color:#FF9800;" @onclick="OnLoadDataClickedAsync">@Tr("Načíst data ze zálohy")</button>
@@ -113,6 +113,54 @@
                 <div class="progress-bar-fill" style="width:@(_backupProgressPercent)%;"></div>
             </div>
             <span style="font-size:12px; color:var(--color-text-muted);">@_backupProgressPercent %</span>
+        </div>
+    </div>
+}
+
+@if (_showExportPicker)
+{
+    <div class="modal-overlay" @onclick="CloseExportPicker">
+        <div class="modal-card modal-large" @onclick:stopPropagation="true">
+            <h2 class="modal-title">@Tr("Co exportovat")</h2>
+
+            <label class="modal-checkbox-row">
+                <input type="checkbox" id="export-all-checkbox" checked="@AllExportSelected" @onchange="OnAllExportChanged" />
+                <span class="modal-checkbox-label">@Tr("Vybrat vše")</span>
+            </label>
+
+            <div class="modal-content-scroll">
+                @foreach (var row in _exportRows.Where(r => !DataBackupService.IsImageItem(r.Item)))
+                {
+                    <label class="modal-checkbox-row" @key="row.Item.RelativePath">
+                        <input type="checkbox" checked="@row.IsSelected" @onchange="(e) => OnExportRowChanged(row, e)" />
+                        <span class="modal-checkbox-label">@row.Item.RelativePath</span>
+                        <span style="font-size:12px; color:var(--color-text-muted);">@FormatSize(row.Item.SizeBytes)</span>
+                    </label>
+                }
+
+                @if (_exportRows.Any(r => !DataBackupService.IsImageItem(r.Item)) && _exportRows.Any(r => DataBackupService.IsImageItem(r.Item)))
+                {
+                    <div class="export-separator"></div>
+                }
+
+                @foreach (var row in _exportRows.Where(r => DataBackupService.IsImageItem(r.Item)))
+                {
+                    <label class="modal-checkbox-row" @key="row.Item.RelativePath">
+                        <input type="checkbox" checked="@row.IsSelected" @onchange="(e) => OnExportRowChanged(row, e)" />
+                        <span class="modal-checkbox-label">@row.Item.RelativePath</span>
+                        <span style="font-size:12px; color:var(--color-text-muted);">@FormatSize(row.Item.SizeBytes)</span>
+                    </label>
+                }
+            </div>
+
+            <span style="font-size:12px; color:var(--color-text-muted); text-align:center;">
+                @string.Format(Tr("Vybráno: {0}. Jeden soubor se uloží samostatně, víc souborů jako .zip."), _exportRows.Count(r => r.IsSelected))
+            </span>
+
+            <div style="display:flex; gap:10px;">
+                <button type="button" class="btn-action" style="background-color:#9E9E9E; flex:1;" @onclick="CloseExportPicker">@Tr("Zrušit")</button>
+                <button type="button" class="btn-action btn-primary" style="flex:1;" @onclick="OnExportConfirmedAsync">@Tr("Exportovat")</button>
+            </div>
         </div>
     </div>
 }
@@ -185,8 +233,9 @@
         {
             await JSRuntime.InvokeVoidAsync("setAppTheme", jsTheme);
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiTheme, "Settings", $"setAppTheme failed: {ex.Message}");
         }
     }
 
@@ -221,38 +270,89 @@
         Application.Current!.Windows[0].Page = new AppShell();
     }
 
-    private async Task OnExportDataClickedAsync()
+    private sealed class ExportRow
     {
-        _showBackupOverlay = true;
-        _backupProgressLabel = Tr("Exportuji data...");
-        _backupProgressPercent = 0;
+        public ExportItem Item { get; init; } = null!;
+        public bool IsSelected { get; set; }
+    }
 
-        var progress = new Progress<double>(value =>
-        {
-            _backupProgressPercent = (int)(value * 100);
-            InvokeAsync(StateHasChanged);
-        });
+    private bool _showExportPicker;
+    private bool _exportToDevice;
+    private List<ExportRow> _exportRows = [];
 
+    private Task OnExportDataClickedAsync() => OpenExportPickerAsync(saveToDevice: false);
+
+    private Task OnSaveDataToDeviceClickedAsync() => OpenExportPickerAsync(saveToDevice: true);
+
+    private async Task OpenExportPickerAsync(bool saveToDevice)
+    {
         try
         {
-            string zipPath = await DataBackupService.ExportAsync(progress);
-            _showBackupOverlay = false;
-
-            await Share.Default.RequestAsync(new ShareFileRequest
-            {
-                Title = Tr("Uložit zálohu Mobilní Kuchařky"),
-                File = new ShareFile(zipPath)
-            });
+            var items = await DataBackupService.GetExportItemsAsync();
+            _exportRows = [.. items.Select(i => new ExportRow { Item = i, IsSelected = true })];
+            _exportToDevice = saveToDevice;
+            _showExportPicker = true;
         }
         catch (Exception ex)
         {
-            _showBackupOverlay = false;
+            AppLog.WriteError(AppErrorCodes.BackupExport, "Settings", "listing export files failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Export se nepodařil")}: {ex.Message}", "OK");
         }
     }
 
-    private async Task OnSaveDataToDeviceClickedAsync()
+    private void CloseExportPicker()
     {
+        _showExportPicker = false;
+    }
+
+    private bool AllExportSelected => _exportRows.Count > 0 && _exportRows.All(r => r.IsSelected);
+
+    // Vše vybráno -> nic; nic nebo část -> vše
+    private void OnAllExportChanged()
+    {
+        bool selectAll = !AllExportSelected;
+        foreach (var row in _exportRows) row.IsSelected = selectAll;
+    }
+
+    // Symbol "-" u částečného výběru jde nastavit jen přes JS (indeterminate není HTML atribut)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_showExportPicker) return;
+
+        try
+        {
+            bool partial = _exportRows.Any(r => r.IsSelected) && !AllExportSelected;
+            await JSRuntime.InvokeVoidAsync("mkSetIndeterminate", "export-all-checkbox", partial);
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "Settings", $"mkSetIndeterminate failed: {ex.Message}");
+        }
+    }
+
+    private static void OnExportRowChanged(ExportRow row, ChangeEventArgs e)
+    {
+        row.IsSelected = e.Value is bool b && b;
+    }
+
+    private static string FormatSize(long bytes)
+    {
+        if (bytes <= 0) return string.Empty;
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:0.#} KB";
+        return $"{bytes / (1024.0 * 1024.0):0.#} MB";
+    }
+
+    private async Task OnExportConfirmedAsync()
+    {
+        var selected = _exportRows.Where(r => r.IsSelected).Select(r => r.Item).ToList();
+        if (selected.Count == 0)
+        {
+            await DialogService.ShowAlertAsync(Tr("Upozornění"), Tr("Vyber aspoň jednu položku k exportu."), "OK");
+            return;
+        }
+
+        _showExportPicker = false;
         _showBackupOverlay = true;
         _backupProgressLabel = Tr("Exportuji data...");
         _backupProgressPercent = 0;
@@ -265,24 +365,38 @@
 
         try
         {
-            string zipPath = await DataBackupService.ExportAsync(progress);
+            string exportPath = await DataBackupService.ExportSelectedAsync(selected, progress);
             _showBackupOverlay = false;
 
-            using var stream = File.OpenRead(zipPath);
-            var result = await FileSaver.Default.SaveAsync(Path.GetFileName(zipPath), stream, CancellationToken.None);
+            if (_exportToDevice)
+            {
+                using var stream = File.OpenRead(exportPath);
+                var result = await FileSaver.Default.SaveAsync(Path.GetFileName(exportPath), stream, CancellationToken.None);
 
-            if (result.IsSuccessful)
-                await DialogService.ShowAlertAsync(Tr("Hotovo"), $"{Tr("Záloha byla uložena do: ")}{result.FilePath}", "OK");
+                if (result.IsSuccessful)
+                    await DialogService.ShowAlertAsync(Tr("Hotovo"), $"{Tr("Záloha byla uložena do: ")}{result.FilePath}", "OK");
+            }
+            else
+            {
+                await Share.Default.RequestAsync(new ShareFileRequest
+                {
+                    Title = Tr("Uložit zálohu Mobilní Kuchařky"),
+                    File = new ShareFile(exportPath)
+                });
+            }
         }
         catch (Exception ex)
         {
             _showBackupOverlay = false;
-            await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Uložení se nepodařilo")}: {ex.Message}", "OK");
+            AppLog.WriteError(AppErrorCodes.BackupExport, "Settings", "export failed", ex);
+            await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Export se nepodařil")}: {ex.Message}", "OK");
         }
     }
 
     private async Task OnLoadDataClickedAsync()
     {
+        string? localCopyPath = null;
+
         try
         {
             var result = await FilePicker.Default.PickAsync(new PickOptions
@@ -299,7 +413,7 @@
             _backupProgressLabel = Tr("Načítám data...");
             _backupProgressPercent = 0;
 
-            string localCopyPath = Path.Combine(FileSystem.CacheDirectory, $"import_{Guid.NewGuid()}.zip");
+            localCopyPath = Path.Combine(FileSystem.CacheDirectory, $"import_{Guid.NewGuid()}.zip");
             using (var sourceStream = await result.OpenReadAsync())
             using (var localStream = File.Create(localCopyPath))
             {
@@ -313,7 +427,6 @@
             });
 
             await DataBackupService.ImportAsync(localCopyPath, progress);
-            File.Delete(localCopyPath);
 
             _showBackupOverlay = false;
             await DialogService.ShowAlertAsync(Tr("Hotovo"), Tr("Data byla načtena. Aplikace se nyní restartuje."), "OK");
@@ -321,10 +434,21 @@
             App.ResetDatabase();
             Application.Current!.Windows[0].Page = new AppShell();
         }
+        catch (InvalidDataException ex)
+        {
+            _showBackupOverlay = false;
+            AppLog.WriteError(AppErrorCodes.BackupImport, "Settings", "selected file is not a zip backup", ex);
+            await DialogService.ShowAlertAsync(Tr("Chyba"), Tr("Vybraný soubor není záloha (.zip)."), "OK");
+        }
         catch (Exception ex)
         {
             _showBackupOverlay = false;
+            AppLog.WriteError(AppErrorCodes.BackupImport, "Settings", "backup restore failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Načtení se nepodařilo")}: {ex.Message}", "OK");
+        }
+        finally
+        {
+            if (localCopyPath != null && File.Exists(localCopyPath)) File.Delete(localCopyPath);
         }
     }
 
@@ -344,6 +468,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.ShareIo, "Settings", "recipe file import failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Import se nepodařil")}: {ex.Message}", "OK");
         }
     }
@@ -364,10 +489,10 @@
             return;
         }
 
-        var recipe = await RecipeLinkShareService.ImportFromLinkAsync(guid);
+        var recipe = await RecipeLinkShareService.ImportFromLinkAsync(guid, ExtractKeyFromLink(link));
         if (recipe == null)
         {
-            await DialogService.ShowAlertAsync(Tr("Odkaz neplatný"), Tr("Tento odkaz na recept už není platný (buď vypršel, nebo už byl použit)."), "OK");
+            await DialogService.ShowAlertAsync(Tr("Odkaz neplatný"), Tr("Tento odkaz na recept není platný (vypršel, už byl použit, nebo je neúplný)."), "OK");
             return;
         }
 
@@ -387,6 +512,12 @@
         if (pathMatch.Success) return pathMatch.Groups[1].Value;
 
         return null;
+    }
+
+    private static string? ExtractKeyFromLink(string link)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(link, @"[#&]k=([A-Za-z0-9_-]+)");
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     private async Task OnCheckForUpdatesClickedAsync()
@@ -512,7 +643,7 @@
         {
             _devModeTapCount = 0;
             _isDeveloperMode = !_isDeveloperMode;
-            Preferences.Default.Set("IsDeveloperMode", _isDeveloperMode);
+            DevMode.Set(_isDeveloperMode);
             UpdateBetaSectionVisibility();
         }
     }

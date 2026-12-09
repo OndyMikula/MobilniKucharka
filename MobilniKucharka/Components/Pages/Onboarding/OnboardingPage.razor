@@ -238,6 +238,7 @@
         catch (Exception ex)
         {
             _showBackupOverlay = false;
+            AppLog.WriteError(AppErrorCodes.OnboardingImport, "Onboarding", "backup restore failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Načtení se nepodařilo")}: {ex.Message}", "OK");
         }
     }

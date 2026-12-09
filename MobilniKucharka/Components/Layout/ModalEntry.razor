@@ -2,10 +2,14 @@
 @implements IDisposable
 @inject IJSRuntime JSRuntime
 
+<DevLogStrip />
+
 @if (_componentType != null)
 {
     <DynamicComponent Type="_componentType" Parameters="_parameters" />
 }
+
+<DialogHost />
 
 @code {
     private Type? _componentType;
@@ -61,8 +65,9 @@
         {
             await JSRuntime.InvokeVoidAsync("setSystemTopInset", Classes.Navigation.SystemInsets.TopDp);
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "ModalEntry", $"setSystemTopInset failed: {ex.Message}");
         }
     }
 

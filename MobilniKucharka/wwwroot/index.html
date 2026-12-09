@@ -24,6 +24,11 @@
 
         window.setSystemTopInset = function (px) {
             document.documentElement.style.setProperty('--system-top-inset', px + 'px');
+            document.documentElement.style.setProperty('--real-top-inset', px + 'px');
+        };
+
+        window.mkSetDevStrip = function (on) {
+            document.documentElement.classList.toggle('has-dev-strip', !!on);
         };
 
         window.mkNavigateBack = function () {
@@ -36,6 +41,18 @@
             } else {
                 document.documentElement.removeAttribute('data-theme');
             }
+        };
+    </script>
+    <script>
+        window.mkSetIndeterminate = function (id, value) {
+            var el = document.getElementById(id);
+            if (el) el.indeterminate = value;
+        };
+
+        window.mkSelectInput = function (el) {
+            if (!el) return;
+            el.focus();
+            el.select();
         };
     </script>
     <script src="_framework/blazor.webview.js" autostart="false"></script>

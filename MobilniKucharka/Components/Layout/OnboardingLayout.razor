@@ -3,8 +3,11 @@
 @inject IJSRuntime JSRuntime
 
 <div class="onboarding-shell">
+    <DevLogStrip />
     @Body
 </div>
+
+<DialogHost />
 
 @code {
     // Samostatný layout bez BottomNavBar - onboarding nemá záložky. Insety řeší nezávisle,
@@ -29,8 +32,9 @@
             await JSRuntime.InvokeVoidAsync("setSystemTopInset", Classes.Navigation.SystemInsets.TopDp);
             await JSRuntime.InvokeVoidAsync("setSystemNavInset", Classes.Navigation.SystemInsets.BottomDp);
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "OnboardingLayout", $"inset bridge failed: {ex.Message}");
         }
     }
 

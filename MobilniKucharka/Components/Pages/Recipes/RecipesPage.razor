@@ -66,11 +66,18 @@
                 <button type="button" class="empty-state-link" @onclick="GoToSearch">@Tr("Hledat recepty")</button>
             </div>
         }
-        else
+        else if (_recipes.Count > 40)
         {
             <Virtualize Items="_recipes!" Context="recipeWithCost" ItemSize="140">
                 <RecipeCard @key="recipeWithCost.Recipe.Id" Item="recipeWithCost" />
             </Virtualize>
+        }
+        else
+        {
+            @foreach (var recipeWithCost in _recipes)
+            {
+                <RecipeCard @key="recipeWithCost.Recipe.Id" Item="recipeWithCost" />
+            }
         }
     </div>
 
@@ -127,11 +134,11 @@
             _ = RunProductCleanupAsync();
             _ = RunRecipeLanguageFixAsync();
             _ = App.Database.EnsureRequiredEquipmentMigrationAsync();
+            _ = Task.Run(() => App.Database.EnsureNutritionRecalcMigrationAsync());
         }
     }
 
-    // Jednorázově doplní ContentLanguage receptům založeným před zavedením tohohle pole - bez
-    // toho aplikace u starých receptů nikdy nezkusí přeložit suroviny/popis (viz Kuřecí tacos apod.).
+    // Doplní ContentLanguage starším receptům
     private async Task RunRecipeLanguageFixAsync()
     {
         try
@@ -151,16 +158,11 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Chyba při opravě jazyka receptů: {ex.Message}");
+            AppLog.WriteError(AppErrorCodes.DbCrud, "RecipesPage", "recipe language migration failed", ex);
         }
     }
 
-    // Na pozadí, při každém spuštění, sloučí duplicitní suroviny (jiná diakritika/velikost
-    // písmen, nebo stejná surovina zapsaná zvlášť česky a anglicky). GetOrCreateLocalProductByNameAsync
-    // teď duplicitám aktivně předchází při vzniku, takže tohle běží hlavně jako pojistka pro vzácný
-    // okrajový případ (DeepL dočasně nedostupné přesně ve chvíli založení nové suroviny) - žádné
-    // ruční tlačítko není potřeba, oprava se sama zopakuje při dalším spuštění aplikace. Uživatele
-    // vyruší jen tehdy, když se skutečně něco sloučilo.
+    // Na pozadí sloučí duplicitní suroviny, dialog jen při skutečném sloučení
     private async Task RunProductCleanupAsync()
     {
         try
@@ -180,7 +182,7 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Chyba při čištění surovin: {ex.Message}");
+            AppLog.WriteError(AppErrorCodes.DbCrud, "RecipesPage", "recipe language migration failed", ex);
         }
     }
 
@@ -265,16 +267,9 @@
 
             if (savedRecipe.ServingSize <= 0)
             {
-                string? result = await DialogService.ShowPromptAsync(
-                    Tr("Pro kolik lidí by měl recept být?"),
-                    Tr("Zadej, pro kolik lidí chceš recept uvařit."),
-                    "OK", initialValue: string.Empty, keyboard: Keyboard.Numeric);
-
-                if (int.TryParse(result, out var parsed) && parsed > 0)
-                {
-                    await App.Database.UpdateRecipeServingSizeAsync(savedRecipe.Id, parsed);
-                    savedRecipe.ServingSize = parsed;
-                }
+                int defaultServings = Preferences.Default.Get("PeopleCount", 2);
+                await App.Database.UpdateRecipeServingSizeAsync(savedRecipe.Id, defaultServings);
+                savedRecipe.ServingSize = defaultServings;
             }
 
             NavigationManager.NavigateTo($"/recipe/{savedRecipe.Id}");
@@ -330,14 +325,16 @@
         if (!string.IsNullOrWhiteSpace(App.PendingImportGuid))
         {
             string guid = App.PendingImportGuid;
+            string? key = App.PendingImportKey;
             App.PendingImportGuid = null;
-            _ = HandlePendingImportAsync(guid);
+            App.PendingImportKey = null;
+            _ = HandlePendingImportAsync(guid, key);
         }
     }
 
-    private async Task HandlePendingImportAsync(string guid)
+    private async Task HandlePendingImportAsync(string guid, string? key)
     {
-        var recipe = await RecipeLinkShareService.ImportFromLinkAsync(guid);
+        var recipe = await RecipeLinkShareService.ImportFromLinkAsync(guid, key);
         if (recipe != null)
         {
             int newId = await App.Database.ImportSharedRecipeAsync(recipe);
@@ -348,7 +345,7 @@
         }
         else
         {
-            await DialogService.ShowAlertAsync(Tr("Odkaz neplatný"), Tr("Tento odkaz na recept už není platný (buď vypršel, nebo už byl použit)."), "OK");
+            await DialogService.ShowAlertAsync(Tr("Odkaz neplatný"), Tr("Tento odkaz na recept není platný (vypršel, už byl použit, nebo je neúplný)."), "OK");
         }
     }
 

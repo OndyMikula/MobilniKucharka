@@ -108,17 +108,17 @@
         }
         catch (FeatureNotSupportedException)
         {
+            AppLog.WriteWarn(AppErrorCodes.ImgPick, "CreateBookmark", "photo picker not supported on this device");
             await DialogService.ShowAlertAsync(Tr("Chyba"), Tr("Tato funkce není na vašem zařízení podporována."), "OK");
         }
         catch (PermissionException)
         {
+            AppLog.WriteWarn(AppErrorCodes.ImgPermission, "CreateBookmark", "photo permission denied");
             await DialogService.ShowAlertAsync(Tr("Práva"), Tr("Aplikace nemá oprávnění přistupovat k fotkám."), "OK");
         }
         catch (Exception ex)
         {
-            // Dřív (CreateBookmarkPage.xaml.cs) tohle hlášení nešlo přes Tr() vůbec - AGENTS.md to
-            // dokonce vedlo jako otevřenou položku ("DisplayAlertAsync calls not yet wrapped in
-            // Tr()"). Migrace je dobrá příležitost to rovnou dořešit.
+            AppLog.WriteError(AppErrorCodes.ImgPick, "CreateBookmark", "image pick failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Nepodařilo se načíst obrázek")}: {ex.Message}", "OK");
         }
     }
@@ -154,6 +154,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.UiBookmark, "CreateBookmark", "bookmark save failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Nepodařilo se uložit složku")}: {ex.Message}", "OK");
         }
     }
@@ -164,8 +165,9 @@
         {
             await JSRuntime.InvokeVoidAsync("mkNavigateBack");
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "CreateBookmark", $"mkNavigateBack failed: {ex.Message}");
             NavigationManager.NavigateTo("/bookmarks");
         }
     }

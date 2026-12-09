@@ -1,4 +1,6 @@
 ﻿using MobilniKucharka.Services;
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -9,12 +11,32 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
         private const string RepoOwner = "OndyMikula";
         private const string RepoName = "MobilniKucharka-SharedRecipes";
         private const string BranchName = "main";
+        private const string LogService = "RecipeShare";
         private static readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+        private static HttpRequestMessage CreateGitHubRequest(HttpMethod method, string url, object? payload = null)
+        {
+            var request = new HttpRequestMessage(method, url);
+            request.Headers.Add("Authorization", $"Bearer {Secrets.GitHubShareToken}");
+            request.Headers.Add("User-Agent", "MobilniKucharka-App");
+            request.Headers.Add("Accept", "application/vnd.github+json");
+
+            if (payload != null)
+                request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+
+            return request;
+        }
 
         public static async Task<string?> ShareViaLinkAsync(Recipe recipe)
         {
             try
             {
+                if (!AesGcm.IsSupported)
+                {
+                    AppLog.WriteError(AppErrorCodes.ShareCrypto, LogService, "AES-GCM not supported on this device");
+                    return null;
+                }
+
                 await CleanupExpiredLinksAsync();
 
                 string? photoBase64 = null;
@@ -23,6 +45,8 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
                     byte[] bytes = await File.ReadAllBytesAsync(recipe.ImageUrl);
                     photoBase64 = Convert.ToBase64String(bytes);
                 }
+
+                DateTime expiresUtc = DateTime.UtcNow.AddDays(1);
 
                 var shared = new SharedRecipeLinkData
                 {
@@ -45,52 +69,75 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
                     PrepTime = recipe.PrepTime,
                     ServingSize = recipe.ServingSize,
                     PhotoBase64 = photoBase64,
-                    ExpiresAtUtc = DateTime.UtcNow.AddDays(1)
+                    ExpiresAtUtc = expiresUtc
                 };
 
                 string guid = Guid.NewGuid().ToString("N");
-                string json = JsonSerializer.Serialize(shared);
-                string contentBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+                byte[] key = RecipeLinkCrypto.NewKey();
+                var envelope = RecipeLinkCrypto.Encrypt(
+                    JsonSerializer.Serialize(shared), key, guid, expiresUtc.ToString("O", CultureInfo.InvariantCulture));
 
+                string contentBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(envelope)));
                 var payload = new { message = $"Sdílený recept {guid}", content = contentBase64, branch = BranchName };
 
                 string url = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/contents/recipes/{guid}.json";
-                var request = new HttpRequestMessage(HttpMethod.Put, url)
-                {
-                    Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
-                };
-                request.Headers.Add("Authorization", $"Bearer {Secrets.GitHubShareToken}");
-                request.Headers.Add("User-Agent", "MobilniKucharka-App");
-                request.Headers.Add("Accept", "application/vnd.github+json");
-
-                var response = await _httpClient.SendAsync(request);
+                using var response = await LoggedHttp.SendAsync(_httpClient, LogService,
+                    () => CreateGitHubRequest(HttpMethod.Put, url, payload), failureCode: AppErrorCodes.ShareHttp, retry: false);
                 if (!response.IsSuccessStatusCode) return null;
 
-                return $"https://ondymikula.github.io/recipe.html?id={guid}";
+                return $"https://ondymikula.github.io/recipe.html?id={guid}#k={RecipeLinkCrypto.KeyToText(key)}";
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.ShareIo, LogService, "ShareViaLinkAsync failed", ex);
                 return null;
             }
         }
 
-        public static async Task<Recipe?> ImportFromLinkAsync(string guid)
+        public static async Task<Recipe?> ImportFromLinkAsync(string guid, string? keyText)
         {
             try
             {
                 string rawUrl = $"https://raw.githubusercontent.com/{RepoOwner}/{RepoName}/{BranchName}/recipes/{guid}.json";
-                var getResponse = await _httpClient.GetAsync(rawUrl);
-                if (!getResponse.IsSuccessStatusCode) return null;
+                using var getResponse = await LoggedHttp.GetAsync(_httpClient, LogService, rawUrl, failureCode: AppErrorCodes.ShareHttp);
+                if (getResponse == null || !getResponse.IsSuccessStatusCode) return null;
 
                 string json = await getResponse.Content.ReadAsStringAsync();
-                var shared = JsonSerializer.Deserialize<SharedRecipeLinkData>(json);
-                if (shared == null) return null;
+                using var doc = JsonDocument.Parse(json);
 
-                if (shared.ExpiresAtUtc < DateTime.UtcNow)
+                SharedRecipeLinkData? shared;
+                if (doc.RootElement.TryGetProperty("Expires", out _))
                 {
-                    await DeleteSharedFileAsync(guid);
-                    return null;
+                    var envelope = JsonSerializer.Deserialize<RecipeLinkCrypto.Envelope>(json);
+                    if (envelope == null) return null;
+
+                    if (DateTime.TryParse(envelope.Expires, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var expires)
+                        && expires < DateTime.UtcNow)
+                    {
+                        await DeleteSharedFileAsync(guid);
+                        return null;
+                    }
+
+                    // chybí/špatný klíč: soubor se nemaže, odkaz jde zkusit znovu
+                    if (string.IsNullOrWhiteSpace(keyText) || !RecipeLinkCrypto.TryKeyFromText(keyText, out var key)) return null;
+
+                    string? plaintext = RecipeLinkCrypto.TryDecrypt(envelope, key, guid);
+                    if (plaintext == null) return null;
+
+                    shared = JsonSerializer.Deserialize<SharedRecipeLinkData>(plaintext);
                 }
+                else
+                {
+                    // starší nešifrované odkazy, po přechodném období odstranit
+                    shared = JsonSerializer.Deserialize<SharedRecipeLinkData>(json);
+                    if (shared != null && shared.ExpiresAtUtc < DateTime.UtcNow)
+                    {
+                        await DeleteSharedFileAsync(guid);
+                        return null;
+                    }
+                }
+
+                if (shared == null) return null;
 
                 string? photoPath = null;
                 if (!string.IsNullOrWhiteSpace(shared.PhotoBase64))
@@ -128,8 +175,9 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
 
                 return recipe;
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.ShareJson, LogService, "ImportFromLinkAsync failed", ex);
                 return null;
             }
         }
@@ -140,12 +188,8 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
             {
                 string url = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/contents/recipes/{guid}.json";
 
-                var getRequest = new HttpRequestMessage(HttpMethod.Get, url);
-                getRequest.Headers.Add("Authorization", $"Bearer {Secrets.GitHubShareToken}");
-                getRequest.Headers.Add("User-Agent", "MobilniKucharka-App");
-                getRequest.Headers.Add("Accept", "application/vnd.github+json");
-
-                var getResponse = await _httpClient.SendAsync(getRequest);
+                using var getResponse = await LoggedHttp.SendAsync(_httpClient, LogService,
+                    () => CreateGitHubRequest(HttpMethod.Get, url), failureCode: AppErrorCodes.ShareHttp);
                 if (!getResponse.IsSuccessStatusCode) return;
 
                 string metaJson = await getResponse.Content.ReadAsStringAsync();
@@ -154,19 +198,35 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
 
                 var deletePayload = new { message = $"Smazat recept {guid}", sha, branch = BranchName };
 
-                var deleteRequest = new HttpRequestMessage(HttpMethod.Delete, url)
-                {
-                    Content = new StringContent(JsonSerializer.Serialize(deletePayload), Encoding.UTF8, "application/json")
-                };
-                deleteRequest.Headers.Add("Authorization", $"Bearer {Secrets.GitHubShareToken}");
-                deleteRequest.Headers.Add("User-Agent", "MobilniKucharka-App");
-                deleteRequest.Headers.Add("Accept", "application/vnd.github+json");
-
-                await _httpClient.SendAsync(deleteRequest);
+                // DELETE se neopakuje
+                using var deleteResponse = await LoggedHttp.SendAsync(_httpClient, LogService,
+                    () => CreateGitHubRequest(HttpMethod.Delete, url, deletePayload), failureCode: AppErrorCodes.ShareHttp, retry: false);
             }
-            catch
+            catch (Exception ex)
             {
-                // smazání se nezdařilo -> zůstane na příští úklid podle expirace
+                // Smazání se nezdařilo -> zůstane na příští úklid podle expirace
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.ShareJson, LogService, "delete failed", ex);
+            }
+        }
+
+        private static bool IsExpired(string json)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+
+                if (root.TryGetProperty("Expires", out var expiresProp))
+                    return DateTime.TryParse(expiresProp.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var expires)
+                           && expires < DateTime.UtcNow;
+
+                return root.TryGetProperty("ExpiresAtUtc", out var legacyProp)
+                       && legacyProp.TryGetDateTime(out var legacy) && legacy < DateTime.UtcNow;
+            }
+            catch (JsonException ex)
+            {
+                AppLog.WriteWarn(AppErrorCodes.ShareJson, LogService, $"shared file unreadable ({ex.GetType().Name}), kept");
+                return false;
             }
         }
 
@@ -175,12 +235,9 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
             try
             {
                 string listUrl = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/contents/recipes";
-                var listRequest = new HttpRequestMessage(HttpMethod.Get, listUrl);
-                listRequest.Headers.Add("Authorization", $"Bearer {Secrets.GitHubShareToken}");
-                listRequest.Headers.Add("User-Agent", "MobilniKucharka-App");
-                listRequest.Headers.Add("Accept", "application/vnd.github+json");
 
-                var listResponse = await _httpClient.SendAsync(listRequest);
+                using var listResponse = await LoggedHttp.SendAsync(_httpClient, LogService,
+                    () => CreateGitHubRequest(HttpMethod.Get, listUrl), failureCode: AppErrorCodes.ShareHttp);
                 if (!listResponse.IsSuccessStatusCode) return;
 
                 string listJson = await listResponse.Content.ReadAsStringAsync();
@@ -194,19 +251,19 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
                     string guid = name.Replace(".json", "");
                     string rawUrl = $"https://raw.githubusercontent.com/{RepoOwner}/{RepoName}/{BranchName}/recipes/{name}";
 
-                    var contentResponse = await _httpClient.GetAsync(rawUrl);
+                    using var contentResponse = await LoggedHttp.GetAsync(_httpClient, LogService, rawUrl, failureCode: AppErrorCodes.ShareHttp);
                     if (!contentResponse.IsSuccessStatusCode) continue;
 
                     string json = await contentResponse.Content.ReadAsStringAsync();
-                    var shared = JsonSerializer.Deserialize<SharedRecipeLinkData>(json);
 
-                    if (shared != null && shared.ExpiresAtUtc < DateTime.UtcNow)
+                    if (IsExpired(json))
                         await DeleteSharedFileAsync(guid);
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // úklid se nezdařil -> zkusí se při dalším sdílení
+                // Úklid se nezdařil -> zkusí se při dalším sdílení
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.ShareJson, LogService, "cleanup failed", ex);
             }
         }
     }

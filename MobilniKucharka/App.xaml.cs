@@ -1,6 +1,6 @@
-﻿using MobilniKucharka.Classes.UserData;
-using MobilniKucharka.Services;
-using MobilniKucharka.Translation;
+﻿using MobilniKucharka.Services.Cache;
+using MobilniKucharka.Services.Data;
+using MobilniKucharka.Translation.UI;
 
 namespace MobilniKucharka;
 
@@ -8,6 +8,7 @@ public partial class App : Application
 {
     private static BudgetPlannerService? _database;
     public static string? PendingImportGuid { get; set; }
+    public static string? PendingImportKey { get; set; }
 
     public static BudgetPlannerService Database
     {

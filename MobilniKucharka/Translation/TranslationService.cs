@@ -12,6 +12,16 @@ namespace MobilniKucharka.Translation
         private static bool _quotaExceeded;
         private static readonly TimeSpan QuotaCheckInterval = TimeSpan.FromHours(6);
 
+        private static bool IsDeepLConfigured =>
+    !string.IsNullOrWhiteSpace(Secrets.DeepLApiKey) && !Secrets.DeepLApiKey.StartsWith("YOUR_", StringComparison.Ordinal);
+
+        private static HttpRequestMessage CreateUsageRequest()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, UsageEndpoint);
+            request.Headers.Add("Authorization", $"DeepL-Auth-Key {Secrets.DeepLApiKey}");
+            return request;
+        }
+
         private static bool IsFreeApiKey =>
             !string.IsNullOrEmpty(Secrets.DeepLApiKey) && Secrets.DeepLApiKey.EndsWith(":fx", StringComparison.OrdinalIgnoreCase);
 
@@ -36,10 +46,7 @@ namespace MobilniKucharka.Translation
 
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, UsageEndpoint);
-                request.Headers.Add("Authorization", $"DeepL-Auth-Key {Secrets.DeepLApiKey}");
-
-                var response = await _httpClient.SendAsync(request);
+                using var response = await LoggedHttp.SendAsync(_httpClient, "DeepL", CreateUsageRequest, failureCode: AppErrorCodes.DeepLHttp);
                 _quotaCheckedAtUtc = DateTime.UtcNow;
 
                 if (!response.IsSuccessStatusCode) return true;
@@ -53,13 +60,17 @@ namespace MobilniKucharka.Translation
                 _quotaExceeded = limit > 0 && used >= limit - 2000;
 
                 if (_quotaExceeded)
+                {
                     System.Diagnostics.Debug.WriteLine($"[DeepL] Kvóta téměř vyčerpána: {used}/{limit} znaků.");
+                    AppLog.WriteWarn(AppErrorCodes.DeepLQuota, "DeepL", $"quota almost used: {used}/{limit}");
+                }
 
                 return !_quotaExceeded;
             }
-            catch
+            catch (Exception ex)
             {
                 _quotaCheckedAtUtc = DateTime.UtcNow;
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.DeepLHttp, "DeepL", "usage parse failed", ex);
                 return true;
             }
         }
@@ -68,14 +79,11 @@ namespace MobilniKucharka.Translation
         // interní rozhodování) tohle je pro vývojáře, aby viděl přesně kolik zbývá.
         public static async Task<(long Used, long Limit)?> GetQuotaStatusAsync()
         {
-            if (string.IsNullOrWhiteSpace(Secrets.DeepLApiKey)) return null;
+            if (!IsDeepLConfigured) return null;
 
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, UsageEndpoint);
-                request.Headers.Add("Authorization", $"DeepL-Auth-Key {Secrets.DeepLApiKey}");
-
-                var response = await _httpClient.SendAsync(request);
+                using var response = await LoggedHttp.SendAsync(_httpClient, "DeepL", CreateUsageRequest, failureCode: AppErrorCodes.DeepLHttp);
                 if (!response.IsSuccessStatusCode) return null;
 
                 string json = await response.Content.ReadAsStringAsync();
@@ -85,8 +93,9 @@ namespace MobilniKucharka.Translation
                 long limit = data.TryGetProperty("character_limit", out var l) ? l.GetInt64() : 0;
                 return (used, limit);
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.DeepLHttp, "DeepL", "usage parse failed", ex);
                 return null;
             }
         }
@@ -94,15 +103,17 @@ namespace MobilniKucharka.Translation
         public static async Task<List<string>?> TranslateBatchAsync(List<string> texts, string targetAppLang, string? sourceAppLang = null)
         {
             if (texts == null || texts.Count == 0) return [];
-            if (string.IsNullOrWhiteSpace(Secrets.DeepLApiKey))
+            if (!IsDeepLConfigured)
             {
                 System.Diagnostics.Debug.WriteLine("[DeepL] Chybí Secrets.DeepLApiKey - překlad se nespustil.");
+                AppLog.WriteWarn(AppErrorCodes.DeepLKey, "DeepL", "API key missing, translation skipped");
                 return null;
             }
 
             if (!await HasQuotaAvailableAsync())
             {
                 System.Diagnostics.Debug.WriteLine("[DeepL] Překlad přeskočen - kvóta téměř vyčerpaná.");
+                AppLog.WriteDebug(AppErrorCodes.DeepLQuota, "DeepL", "-", "translation skipped, quota almost used");
                 return null;
             }
 
@@ -119,11 +130,13 @@ namespace MobilniKucharka.Translation
                 foreach (var t in texts)
                     form.Add(new("text", t ?? string.Empty));
 
-                using var content = new FormUrlEncodedContent(form);
-                using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint) { Content = content };
-                request.Headers.Add("Authorization", $"DeepL-Auth-Key {Secrets.DeepLApiKey}");
-
-                var response = await _httpClient.SendAsync(request);
+                // Bez opakování: timeout mohl znamenat zaúčtované znaky (kvóta se neobnovuje)
+                using var response = await LoggedHttp.SendAsync(_httpClient, "DeepL", () =>
+                {
+                    var request = new HttpRequestMessage(HttpMethod.Post, Endpoint) { Content = new FormUrlEncodedContent(form) };
+                    request.Headers.Add("Authorization", $"DeepL-Auth-Key {Secrets.DeepLApiKey}");
+                    return request;
+                }, failureCode: AppErrorCodes.DeepLHttp, retry: false);
 
                 if (!response.IsSuccessStatusCode)
                 {
@@ -132,12 +145,8 @@ namespace MobilniKucharka.Translation
                     return null;
                 }
 
-                var contentString = await response.Content.ReadAsStringAsync();
-                if (string.IsNullOrWhiteSpace(contentString) || !contentString.TrimStart().StartsWith('{'))
-                {
-                    System.Diagnostics.Debug.WriteLine("[DeepL] Odpověď nevypadá jako platný JSON.");
-                    return null;
-                }
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "DeepL");
+                if (contentString == null) return null;
 
                 var root = JsonSerializer.Deserialize<JsonElement>(contentString);
                 if (!root.TryGetProperty("translations", out var translationsArray))
@@ -152,6 +161,7 @@ namespace MobilniKucharka.Translation
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[DeepL] Výjimka při volání API: {ex.Message}");
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.DeepLHttp, "DeepL", "translate parse failed", ex);
                 return null;
             }
         }

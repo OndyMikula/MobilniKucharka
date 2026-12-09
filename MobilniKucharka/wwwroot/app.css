@@ -289,7 +289,7 @@ html, body {
 .nav-bar {
     display: flex;
     flex-direction: column;
-    background-color: var(--color-nav-bg);
+    background-color: var(--color-bg);
     flex-shrink: 0;
     z-index: 10;
 }
@@ -298,8 +298,8 @@ html, body {
     position: relative;
     display: flex;
     align-items: stretch;
-    height: 68px;
-    padding: 8px 8px 10px 8px;
+    height: 72px;
+    padding: 6px 8px 8px 8px;
 }
 
 .nav-bar-inset-spacer {
@@ -311,14 +311,16 @@ html, body {
 }
 
 .nav-pill {
+    --pill-w: 76px;
+    --pill-h: 56px;
     position: absolute;
-    top: 8px;
-    left: 8px;
-    width: calc((100% - 16px) / 3);
-    height: calc(100% - 18px);
+    top: calc(6px + (100% - 14px - var(--pill-h)) / 2);
+    left: calc(8px + (var(--tab-index, 0) + 0.5) * ((100% - 16px) / 4) - var(--pill-w) / 2);
+    width: var(--pill-w);
+    height: var(--pill-h);
     background-color: var(--color-pill-bg);
-    border-radius: 10px;
-    transition: transform var(--transition-normal);
+    border-radius: 20px;
+    transition: left var(--transition-normal);
     z-index: 0;
     pointer-events: none;
 }
@@ -329,28 +331,41 @@ html, body {
     flex: 1 1 0;
     border: none;
     background: transparent;
-    font-weight: bold;
-    font-size: 14px;
     color: var(--color-nav-text);
     margin: 0 3px;
-    padding: 0 4px;
+    padding: 0 2px;
     border-radius: 10px;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: color var(--transition-normal);
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 3px;
 }
 
-.nav-button:focus,
-.nav-button:active {
-    outline: none;
-    background: transparent;
+    .nav-button:focus,
+    .nav-button:active {
+        outline: none;
+        background: transparent;
+    }
+
+    .nav-button.active {
+        color: var(--color-pill-text);
+    }
+
+.nav-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
 }
 
-.nav-button.active {
-    color: var(--color-pill-text);
+.nav-label {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
 }
 
 /* Hub Pages Layout */
@@ -695,7 +710,7 @@ html, body {
 
 .ingredient-edit-row {
     display: grid;
-    grid-template-columns: 1fr 80px 100px;
+    grid-template-columns: 1fr 80px auto;
     gap: 6px;
     margin-bottom: 8px;
 }
@@ -928,6 +943,17 @@ html, body {
     text-align: right;
 }
 
+.nutrition-empty {
+    height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+    font-size: 14px;
+}
+
 .detail-section {
     display: flex;
     flex-direction: column;
@@ -1105,6 +1131,13 @@ html, body {
 }
 
 /* Action Menu */
+.action-menu-title {
+    text-align: center;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    padding: 4px 0;
+}
+
 .action-menu-card {
     width: 100%;
     max-width: 400px;
@@ -1122,6 +1155,10 @@ html, body {
 }
 
 .action-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
     padding: 14px;
     border: none;
     background: transparent;
@@ -1140,6 +1177,10 @@ html, body {
         color: var(--color-danger);
     }
 
+.action-menu-icon {
+    font-size: 18px;
+}
+
 .action-menu-cancel {
     background-color: var(--color-surface);
     border-radius: var(--radius-md);
@@ -1150,6 +1191,11 @@ html, body {
     color: var(--color-primary);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+}
+
+.action-menu-group.scrollable {
+    max-height: 45vh;
+    overflow-y: auto;
 }
 
 /* Action Buttons Grid */
@@ -1725,4 +1771,461 @@ html, body {
 
 .star-hit-right {
     right: 0;
+}
+
+/* Shopping list */
+.shopping-row {
+    padding: 12px 0;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.shopping-row.bought .ingredient-name,
+.shopping-row.bought .ingredient-amount,
+.shopping-row.bought .ingredient-cost {
+    text-decoration: line-through;
+    opacity: 0.5;
+}
+
+/* Seznam návrhů je v dolní liště, takže nad polem */
+.shopping-add-footer .ingredient-suggestions {
+    margin-bottom: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    max-height: 170px;
+    overflow-y: auto;
+}
+
+.shopping-card-side {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.shopping-bin-btn {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    color: var(--color-danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+    .shopping-bin-btn:focus,
+    .shopping-bin-btn:active {
+        outline: none;
+        background: transparent;
+    }
+
+/* Klepnutí na koš nesmí zašednout celou kartu */
+.shopping-card:has(.shopping-bin-btn:active) {
+    transform: none;
+    background-color: var(--color-surface-card);
+}
+
+.shopping-add-row {
+    display: grid;
+    grid-template-columns: 1fr 96px 84px;
+    gap: 6px;
+}
+
+    .shopping-add-row > * {
+        min-width: 0;
+        font-size: 13px;
+        padding: 10px 6px;
+    }
+
+.shopping-add-footer {
+    border-top: none;
+}
+
+.shopping-amount-btn {
+    text-align: left;
+    cursor: pointer;
+    color: var(--color-text);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+    .shopping-amount-btn.empty {
+        color: var(--color-text-muted);
+    }
+
+.shopping-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    padding: 14px 16px;
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+    .shopping-card:active {
+        transform: scale(0.99);
+        background-color: var(--color-surface-hover);
+    }
+
+.shopping-card-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.shopping-card-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: bold;
+    color: var(--color-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shopping-card-count {
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.shopping-card-price {
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--color-success);
+    white-space: nowrap;
+}
+
+.shopping-detail-title {
+    margin: 0 0 4px 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--color-text);
+}
+
+/* Návrhy se rozbalí přes seznam hned pod polem */
+.shopping-suggest-wrap {
+    position: relative;
+}
+
+    .shopping-suggest-wrap .ingredient-suggestions {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        z-index: 8;
+        max-height: 170px;
+        overflow-y: auto;
+        margin-bottom: 0;
+        border-top: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-md);
+    }
+
+/* In-app dialogs */
+.dialog-overlay {
+    z-index: 200;
+}
+
+.ios-dialog {
+    width: 100%;
+    max-width: 320px;
+    background-color: var(--color-surface);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+}
+
+.ios-dialog-body {
+    padding: 20px 16px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+}
+
+.ios-dialog-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: bold;
+    color: var(--color-text);
+}
+
+.ios-dialog-message {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    color: var(--color-text-secondary);
+}
+
+.ios-dialog-input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.ios-dialog-input,
+.ios-dialog-select {
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+}
+
+.ios-dialog-input {
+    flex: 1;
+    min-width: 0;
+}
+
+    .ios-dialog-input:focus {
+        border-color: var(--color-primary);
+    }
+
+.ios-dialog-actions {
+    display: flex;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.ios-dialog-btn {
+    flex: 1;
+    padding: 14px 8px;
+    border: none;
+    background: transparent;
+    color: var(--color-primary);
+    font-size: 16px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+    .ios-dialog-btn + .ios-dialog-btn {
+        border-left: 1px solid var(--color-border-light);
+    }
+
+    .ios-dialog-btn.primary {
+        font-weight: bold;
+    }
+
+    .ios-dialog-btn:active {
+        background-color: var(--color-surface-hover);
+    }
+
+/* Option picker (náhrada <select>) */
+.option-picker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: 14px;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+    .option-picker.block {
+        display: flex;
+        flex: 1;
+        width: 100%;
+    }
+
+.option-picker-chevron {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0.75;
+}
+
+.ingredient-edit-row .option-picker {
+    font-size: 13px;
+}
+
+.ios-dialog-input-row .option-picker {
+    font-size: 15px;
+}
+
+.ios-dialog-body {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.picker-overlay {
+    z-index: 210;
+}
+
+.tap-rename-input {
+    width: 100%;
+    margin: 0 0 4px 0;
+    padding: 2px 6px;
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+/* EXPORT ALL*/
+/* Částečný výběr: modrý čtverec s pomlčkou místo fajfky */
+#export-all-checkbox:indeterminate {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    background-color: var(--color-primary);
+    border-radius: 4px;
+}
+
+    #export-all-checkbox:indeterminate::after {
+        content: "";
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        top: 50%;
+        height: 2px;
+        margin-top: -1px;
+        background-color: #FFFFFF;
+        border-radius: 1px;
+    }
+
+.export-separator {
+    height: 1px;
+    flex-shrink: 0;
+    margin: 4px 0;
+    background-color: var(--color-border);
+}
+
+/* Developer log strip */
+html.has-dev-strip {
+    --system-top-inset: 0px !important;
+}
+
+.dev-strip {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: calc(var(--real-top-inset, 0px) + 3px) 52px 3px 8px;
+    background-color: #2A1515;
+    cursor: pointer;
+}
+
+.dev-strip-row {
+    font-size: 11px;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dev-strip-count {
+    position: absolute;
+    right: 8px;
+    bottom: 3px;
+    font-size: 11px;
+    color: #FFFFFF;
+}
+
+.dev-strip .lvl-ok {
+    color: #9BE3A8;
+}
+
+.dev-strip .lvl-error {
+    color: #FF8A80;
+}
+
+.dev-strip .lvl-alert {
+    color: #FFB74D;
+}
+
+.dev-strip .lvl-warn {
+    color: #FFE082;
+}
+
+.dev-full {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+}
+
+.dev-full-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: calc(8px + var(--real-top-inset, 0px)) 12px 8px 8px;
+    flex-shrink: 0;
+}
+
+.dev-full-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 12px 8px 12px;
+    flex-shrink: 0;
+}
+
+.dev-full-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 12px calc(16px + var(--system-nav-inset, 0px)) 12px;
+    -webkit-overflow-scrolling: touch;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.dev-full-item {
+    padding: 6px 0;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.dev-full-item-head {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.dev-full-item-msg {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    word-break: break-word;
+}
+
+.dev-full .lvl-error {
+    color: var(--color-danger-dark);
+}
+
+.dev-full .lvl-alert {
+    color: var(--color-warning-dark);
+}
+
+.dev-full .lvl-warn {
+    color: var(--color-text-muted);
 }

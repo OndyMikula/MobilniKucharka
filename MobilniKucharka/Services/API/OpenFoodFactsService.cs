@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using System.Text.Json;
 
-namespace MobilniKucharka.Services.Api
+namespace MobilniKucharka.Services.API
 {
     //Open Food Facts API v aplikaci zobrazujenutricni hodnoty, vyuziva moznosti nacteni carovych kodu ze primo v aplikaci
     //text Je toto ten sýr ? Button Načíst čárový kód ktery kdyz to najde v databazi tak rekne Jo to je presne on
@@ -27,15 +27,11 @@ namespace MobilniKucharka.Services.Api
             string url = $"https://world.openfoodfacts.org/api/v3/product/{barcode}.json";
             try
             {
-                var response = await _httpClient.GetAsync(url);
+                using var response = await LoggedHttp.GetAsync(_httpClient, "OpenFoodFacts", url, failureCode: AppErrorCodes.OffHttp);
                 if (!response.IsSuccessStatusCode) return null;
 
-                var contentString = await response.Content.ReadAsStringAsync();
-
-                if (string.IsNullOrWhiteSpace(contentString) || (!contentString.StartsWith('{') && !contentString.StartsWith('[')))
-                {
-                    return null;
-                }
+                var contentString = await LoggedHttp.ReadJsonAsync(response, "OpenFoodFacts");
+                if (contentString == null) return null;
 
                 var root = JsonSerializer.Deserialize<JsonElement>(contentString);
 
@@ -75,8 +71,9 @@ namespace MobilniKucharka.Services.Api
                 }
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.OffJson, "OpenFoodFacts", "product parse failed", ex);
                 return null;
             }
         }
@@ -97,14 +94,15 @@ namespace MobilniKucharka.Services.Api
                 { "password", Secrets.OpenFoodFactsPassword }
             };
 
-            var content = new FormUrlEncodedContent(fields);
             try
             {
-                var response = await _httpClient.PostAsync(url, content);
+                // Zápis bez opakování, v logu je jen URL (heslo je v těle)
+                using var response = await LoggedHttp.PostAsync(_httpClient, "OpenFoodFacts", url, () => new FormUrlEncodedContent(fields), failureCode: AppErrorCodes.OffHttp, retry: false);
                 return response.IsSuccessStatusCode;
             }
-            catch
+            catch (Exception ex)
             {
+                LoggedHttp.LogUnlessHttp(AppErrorCodes.OffHttp, "OpenFoodFacts", "upload failed", ex);
                 return false;
             }
         }

@@ -4,6 +4,8 @@
 @inject IDialogService DialogService
 @inject NavigationManager NavigationManager
 
+@using MobilniKucharka.Services
+
 <div class="hub-page">
     <div class="hub-header">
         <h1 class="hub-title">@Tr("Hledat recept")</h1>
@@ -47,7 +49,7 @@
             @foreach (var result in _results!)
             {
                 <!-- Celá karta je teď klikatelná (stejný vzor jako RecipeCard.razor na Recepty) -
-                     klepnutí kamkoliv na kartu otevře náhled bez importu, "Importovat" zůstává
+                     klepnutí kamkoliv na kartu otevře náhled bez importu, "Uložit" zůstává
                      samostatné tlačítko s @onclick:stopPropagation, ať nespustí i klik karty pod sebou. -->
                 <div class="search-result-card" @key="result.ExternalId ?? result.Name" @onclick="() => OnCardClicked(result)">
                     <div class="search-result-img-wrap">
@@ -67,7 +69,7 @@
 
                         <div class="search-result-actions">
                             <button type="button" class="btn-sm-success" @onclick="() => OnImportClicked(result)" @onclick:stopPropagation="true">
-                                @Tr("Importovat")
+                                @Tr("Uložit")
                             </button>
                         </div>
                     </div>
@@ -93,7 +95,6 @@
     private RecipeSearchService? _searchService;
     private readonly HashSet<string> _failedImages = [];
 
-    private void OnImageLoadError(string externalId) => _failedImages.Add(externalId);
     private string _query = string.Empty;
     private bool _filterByPreferences = true;
     private List<ExternalRecipeSearchResult>? _results;
@@ -143,7 +144,7 @@
         {
             if (_searchService != null)
             {
-                _results = await _searchService.SearchAsync(query, _filterByPreferences, _searchCts.Token);
+                _results = await RecipeSearchService.SearchAsync(query, _filterByPreferences, _searchCts.Token);
 
                 SearchPageState.LastQuery = query;
                 SearchPageState.LastFilterByPreferences = _filterByPreferences;
@@ -160,11 +161,13 @@
         {
             if (!_isManualCancel)
             {
+                AppLog.WriteWarn(AppErrorCodes.NetTimeout, "SearchPage", "search exceeded 30 s");
                 await DialogService.ShowAlertAsync(Tr("Nic se nenašlo"), Tr("Vyhledávání trvalo příliš dlouho. Zkontroluj internetové připojení a zkus to znovu."), "OK");
             }
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.UiSearch, "SearchPage", "search failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Vyhledávání selhalo")}: {ex.Message}", "OK");
         }
         finally
@@ -201,6 +204,7 @@
                 string message = result.Source == ExternalRecipeSource.Spoonacular && !SpoonacularQuotaService.HasSearchQuota()
                     ? Tr("Denní limit pro stahování receptů z tohoto zdroje byl vyčerpán. Zkus to znovu zítra, nebo vyber jiný recept.")
                     : Tr("Recept se nepodařilo načíst. Zkontroluj internetové připojení.");
+                AppLog.WriteWarn(AppErrorCodes.UiSearch, "SearchPage", $"recipe could not be loaded ({result.Source})");
                 await DialogService.ShowAlertAsync(Tr("Chyba"), message, "OK");
                 return;
             }
@@ -210,16 +214,9 @@
 
             if (savedRecipe.ServingSize <= 0)
             {
-                string? promptResult = await DialogService.ShowPromptAsync(
-                    Tr("Pro kolik lidí by měl recept být?"),
-                    Tr("Zadej, pro kolik lidí chceš recept uvařit."),
-                    "OK", initialValue: string.Empty, keyboard: Keyboard.Numeric);
-
-                if (int.TryParse(promptResult, out var parsed) && parsed > 0)
-                {
-                    await App.Database.UpdateRecipeServingSizeAsync(savedRecipe.Id, parsed);
-                    savedRecipe.ServingSize = parsed;
-                }
+                int defaultServings = Preferences.Default.Get("PeopleCount", 2);
+                await App.Database.UpdateRecipeServingSizeAsync(savedRecipe.Id, defaultServings);
+                savedRecipe.ServingSize = defaultServings;
             }
 
             if (isImport)
@@ -231,6 +228,7 @@
         }
         catch (Exception ex)
         {
+            AppLog.WriteError(AppErrorCodes.UiSearch, "SearchPage", "recipe save failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Recept se nepodařilo uložit.")}\n{Tr("Detail")}: {ex.Message}", "OK");
         }
     }
@@ -252,6 +250,12 @@
         }
 
         return null;
+    }
+
+    private void OnImageLoadError(string externalId)
+    {
+        if (_failedImages.Add(externalId))
+            AppLog.WriteWarn(AppErrorCodes.ImgRead, "SearchPage", "result thumbnail failed to load");
     }
 
     public void Dispose()

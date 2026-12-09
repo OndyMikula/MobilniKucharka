@@ -5,6 +5,7 @@
 @inject IJSRuntime JSRuntime
 
 <div class="page-shell @(_hideBottomNav ? "no-bottom-nav" : "")">
+    <DevLogStrip />
     <main class="page-content">
         @Body
     </main>
@@ -14,6 +15,8 @@
         <BottomNavBar ActiveTab="_activeTab" ActiveTabChanged="OnTabChanged" />
     }
 </div>
+
+<DialogHost />
 
 @code {
     private AppTab _activeTab = AppTab.Recipes;
@@ -46,8 +49,9 @@
         {
             await JSRuntime.InvokeVoidAsync("setSystemNavInset", SystemInsets.BottomDp);
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "MainLayout", $"setSystemNavInset failed: {ex.Message}");
         }
     }
 
@@ -81,6 +85,10 @@
         else if (relative.StartsWith("search", StringComparison.OrdinalIgnoreCase))
         {
             _activeTab = AppTab.Search;
+        }
+        else if (relative.StartsWith("shopping", StringComparison.OrdinalIgnoreCase))
+        {
+            _activeTab = AppTab.ShoppingList;
         }
         else if (relative.StartsWith("bookmarks", StringComparison.OrdinalIgnoreCase))
         {
