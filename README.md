@@ -106,3 +106,58 @@ Recepty importované z externích zdrojů se ukládají do lokální databáze p
 **Vydávání verzí:** GitHub Actions (`.github/workflows/release.yml`) při pushi do `main` automaticky přečte verzi z `.csproj`, a pokud jde o novou verzi, vytvoří tag, vygeneruje changelog z commitů a přiloží podepsaný APK jako GitHub Release. Aplikace sama kontroluje dostupnost nové verze přes GitHub API — s výjimkou instalací z Google Play, kde aktualizace řeší výhradně Play samotný.
 
 </details>
+
+## Terms Of Service
+### About the app
+Mobilní Kuchařka (\"Mobile Cookbook\") is a personal, non-commercial project built by a single developer (Ondy Mikula). The app is currently distributed informally via GitHub Releases and is not available on Google Play. By using the app, you agree to these terms.
+### Provided \"as is\"
+The app is provided without any warranty, \"as is\". In particular, grocery cost estimates (based on Czech Statistical Office open data, dataset CEN02) and nutrition estimates are approximate and may not match real prices or the exact nutritional content of specific products. Any value marked \"Estimate\" is always approximate only.
+### Recipes and third-party content
+Recipes imported from external sources (TheMealDB, Spoonacular) and recipes shared by other users of the app come from third parties. The developer does not guarantee their accuracy, completeness, or that they don't infringe on anyone's rights. The user who created or shared a recipe is solely responsible for its content.
+### Availability and changes
+As a one-person hobby project, the app may be changed, paused, or discontinued at any time, without prior notice. Features that depend on external APIs (DeepL, TheMealDB, Spoonacular, Nutritionix, Open Food Facts, the Czech Statistical Office) may stop working if those services change or shut down.
+### Limitation of liability
+To the maximum extent permitted by law, the developer is not liable for any damages arising from use of the app, including (but not limited to) damages caused by inaccurate price or nutrition estimates.
+### Governing law
+These terms are governed by the laws of the Czech Republic.
+### Contact
+Questions about these terms can be sent to: devzoufaly@gmail.com
+
+ ## Privacy Policy
+ ### Overview
+ Mobilní Kuchařka has no server of its own and no account/login system. All your data (recipes, bookmarks, settings, photos) is stored ONLY locally on your device, in an SQLite database inside the app's own folder. The developer has no access to it. When you export your data you choose exactly which files to export, including the diagnostic log (timestamps, error codes and an anonymous installation ID); an exported log contains the same kind of lines a bug report includes, and what happens to an exported file afterwards is up to you.
+ 
+### Data sent to third parties
+Some features send specific data to external services, always only what's needed for that feature:
+- Recipe search and import (TheMealDB, Spoonacular) - sends the search text/recipe name.
+- Nutrition lookup (Nutritionix) - sends the ingredient text.
+- Barcode food lookup (Open Food Facts) - sends the barcode.
+- Interface and recipe translation (DeepL) - sends the text being translated.
+- Sharing a recipe via link - the recipe (including any photo) is encrypted on your device before upload, and only the encrypted data is stored in a public GitHub repository (for up to 24 hours, or until the link is opened), then deleted. The decryption key is part of the link itself and is never sent to GitHub, so anyone who has the complete link can open the recipe - share it only with people you trust.
+- Reporting a bug or suggesting an idea from within the app - the text you write, along with the app version, language, technical device details (device model, Android version, screen size, WebView version, network type, and similar - no unique device identifiers), and an email address if you choose to provide one, is sent to the developer's email address through a small automated process hosted on GitHub (GitHub Actions). No public GitHub post is created. Providing your email is entirely optional and is only used so the developer can reply to you.
+- Update checks - contact the public GitHub API without sending any personal data.\nThese services process data under their own privacy policies, which the developer has no control over.
+
+### Tracking and ads
+The app contains no ads, no tracking tools, and no user behavior analytics
+### Children
+The app isn't specifically targeted at children, but it doesn't contain inappropriate content. Parents should supervise use by minors, particularly regarding the recipe link-sharing feature.
+### Deleting your data
+You can delete all local data by uninstalling the app, or by deleting individual recipes/bookmarks directly within the app.
+### Contact
+Questions about data handling: devzoufaly@gmail.com
+
+## Third Party Notices
+### Czech Statistical Office (ČSÚ)
+Average grocery prices are based on the CEN02 open dataset published by the Czech Statistical Office under an open-data license. The app is not an official ČSÚ product.
+### TheMealDB
+Recipes and recipe images come from the public TheMealDB API (themealdb.com). The app is not affiliated with TheMealDB.
+### Spoonacular
+Recipes, nutrition data, and preparation times come from the Spoonacular API (spoonacular.com), used in accordance with their developer terms.
+### Nutritionix
+Natural-language ingredient parsing for nutrition estimates uses the Nutritionix API (nutritionix.com).
+### Open Food Facts
+Barcode-based food lookup uses the open Open Food Facts database (openfoodfacts.org), licensed under the Open Database License (ODbL).
+### DeepL
+Interface and recipe content translation is provided by the DeepL SE API (deepl.com).
+### GitHub
+Update checks, temporary recipe link-sharing, and delivering in-app bug reports and ideas to the developer's email use the public GitHub API and GitHub Actions (github.com), operated by GitHub, Inc.
