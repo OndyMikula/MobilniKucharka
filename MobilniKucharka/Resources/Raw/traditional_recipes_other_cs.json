@@ -1,0 +1,169 @@
+[
+  {
+    "Id": "polevka-z-brambor-a-porku",
+    "CzechName": "Polévka z brambor a pórku",
+    "Language": "cs",
+    "Tags": [],
+    "Description": "Hustá polévka z brambor, pórku a cibule s ovesnými vločkami, kuřecím vývarem a mlékem; podle stránky z irské kuchyně.",
+    "IngredientsRaw": "brambory|750 g\npórek|2 ks\ncibule (střední)|3 ks\nčesnek|2 stroužky\nmáslo|60 g\novesné vločky|1/3 hrnku\nkuřecí vývar|2 hrnky\nmléko|2 hrnky\nmletý pepř\nmletý muškátový oříšek\npažitka",
+    "Steps": [
+      "Nadrobno nakrájenou cibuli spolu s pórkem nakrájeným na tenké plátky opékejte asi 3 minuty na rozehřátém másle.",
+      "Přidejte na kostky nakrájené brambory, nejlépe staré moučnaté, a opékejte dozlatova.",
+      "Přidejte vločky a opékejte ještě asi minutu, pak česnek a další minutu.",
+      "Snižte teplotu a zalijte kuřecím vývarem a mlékem. Na mírném ohni vařte přibližně půl hodiny, dokud zelenina nezměkne a polévka nezhoustne. Dochuťte pepřem a muškátovým oříškem.",
+      "Každou porci dozdobte nadrobno posekanou pažitkou."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Pol%C3%A9vka_z_brambor_a_p%C3%B3rku",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Pol%C3%A9vka_z_brambor_a_p%C3%B3rku"
+  },
+  {
+    "Id": "kruti-saslik",
+    "CzechName": "Krůtí šašlik",
+    "Language": "cs",
+    "Tags": [],
+    "Description": "Šašlik z krůtího masa s cibulí a bylinkami, pokrm ázerbájdžánské kuchyně. Zdrojová stránka uvádí jen suroviny, postup chybí.",
+    "IngredientsRaw": "vykostěné krůtí maso|500 g\ncibule|1 ks\nsekaný kopr|1 lžička\nčerstvá nať koriandru|1 lžička\nsekaná petrželová nať|1 lžička\nsumah\nolej\nsůl",
+    "Steps": [],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Kr%C5%AFt%C3%AD_%C5%A1a%C5%A1lik",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Kr%C5%AFt%C3%AD_%C5%A1a%C5%A1lik"
+  },
+  {
+    "Id": "testoviny-s-brokolici",
+    "CzechName": "Těstoviny s brokolicí",
+    "Language": "cs",
+    "Tags": [],
+    "Description": "Těstoviny s brokolicí dušenou na cibuli a česneku ve smetaně, posypané strouhaným sýrem; italská kuchyně.",
+    "IngredientsRaw": "brokolice|500 g\ntěstoviny|400 g\ncibule|1 ks\nčesnek|5 stroužků\nkyselá smetana (1 kelímek)\nsmetana na vaření (1 kelímek)\nolej\nsůl\nstrouhaný sýr\nkoření (dle chuti)",
+    "Steps": [
+      "Na oleji opražte nadrobno nakrájenou cibulku, přidejte pokrájený česnek a krátce opražte.",
+      "Brokolici umyjte, nakrájejte na menší kousky, opražte, osolte, okořeňte a dusíte do změknutí.",
+      "Když brokolice změkne, zalijte ji kyselou a sladkou smetanou a krátce povařte.",
+      "Přidejte předem uvařené těstoviny a podávejte posypané strouhaným sýrem."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/T%C4%9Bstoviny_s_brokolic%C3%AD",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/T%C4%9Bstoviny_s_brokolic%C3%AD"
+  },
+  {
+    "Id": "dezert-ala-tiramisu",
+    "CzechName": "Dezert ala tiramisu",
+    "Aliases": [ "tiramisu", "tvarohové tiramisu" ],
+    "Language": "cs",
+    "Tags": [],
+    "Description": "Tvarohový dezert ve stylu tiramisu s kávou, piškoty a krémem z tvarohu a šlehačky. Množství vystačí pro 5 až 6 osob.",
+    "IngredientsRaw": "káva|2 hrnky\npiškoty\nmletá skořice\npravé kakao (na posypání)\nsmetana na šlehání\ntvaroh (2 balení)\nmoučkový cukr (volitelně)\njogurt (volitelně)|150 g\nlučina (volitelně)",
+    "Steps": [
+      "Uvařte kávu a nechte ji vychladnout (zchlaďte ji rozředěním). Pro děti ji lze nahradit kakaem.",
+      "Ušlehejte šlehačku a vmíchejte do ní tvarohy, případně cukr a další doplňky. Vznikne krém.",
+      "Namáčejte piškoty v kávě a klaďte je po dně nádoby těsně vedle sebe i přes sebe, aby tvořily souvislou vrstvu.",
+      "Piškoty posypte skořicí a přelijte krémem.",
+      "Na krém opět klaďte v kávě namočené piškoty, pak skořici a krém. Obvykle jsou dobré dvě vrstvy, důležité je končit krémem.",
+      "Nakonec krém posypte přes sítko pravým kakaem."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Dezert_ala_tiramisu",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Dezert_ala_tiramisu"
+  },
+  {
+    "Id": "pecena-jablka-se-zmrzlinou",
+    "CzechName": "Pečená jablka se zmrzlinou",
+    "Language": "cs",
+    "Tags": [],
+    "Description": "Jablka dušená v bílém víně, plněná džemem a zmrzlinou a polévaná vaječným koňakem.",
+    "IngredientsRaw": "velká jablka|4 ks\ncitronová šťáva\nbílé víno|1 dl\ncukr (dle chuti)\njahodový džem|4 lžičky\nzmrzlina (1 kelímek)\nvaječný koňak|4 lžíce\nořechy nebo mandle|4 lžíce\nšlehačka (na ozdobení)",
+    "Steps": [
+      "Zralá jablka omyjte, oloupejte, vykrojte jadřinec, pokapejte citronem a posypte cukrem.",
+      "V kastrůlku rozehřejte víno, přidejte jablka a v troubě je dusíte při střední teplotě.",
+      "Po 10 minutách je vyndejte a nechte vychladnout. Před podáním otvor vyplňte džemem a zmrzlinou.",
+      "Na talířích polijte vaječným likérem, posypte mandlemi a ozdobte šlehačkou."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Pe%C4%8Den%C3%A1_jablka_se_zmrzlinou",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Pe%C4%8Den%C3%A1_jablka_se_zmrzlinou"
+  },
+  {
+    "Id": "bretansky-jablecny-kolac",
+    "CzechName": "Bretaňský jablečný koláč",
+    "EnglishName": "Tarte aux pommes bretonne",
+    "Language": "cs",
+    "Tags": [],
+    "Description": "Jablečný koláč z vyšlehaného těsta s máslem a rumem.",
+    "IngredientsRaw": "hladká mouka|130 g\ncukr krupice|130 g\njablka|3 ks\nmáslo|130 g\nvejce|4 ks\nrum (troška)",
+    "Steps": [
+      "Cukr vyšlehejte s vejci, přidejte hladkou mouku, rozpuštěné máslo a rum.",
+      "Když je těsto hladké, přidejte jablka oloupaná a nakrájená na kolečka a vše dobře promíchejte.",
+      "Nalijte do vymazané a vysypané koláčové formy.",
+      "Pečte 15 minut ve středně vyhřáté troubě a 15 minut dopékejte mírně."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Breta%C5%88sk%C3%BD_jable%C4%8Dn%C3%BD_kol%C3%A1%C4%8D",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Breta%C5%88sk%C3%BD_jable%C4%8Dn%C3%BD_kol%C3%A1%C4%8D"
+  },
+  {
+    "Id": "cokoladovosmetanovy-zakusek",
+    "CzechName": "Čokoládovosmetanový zákusek",
+    "Language": "cs",
+    "Tags": [],
+    "Description": "Ořechovo-piškotový korpus s čokoládovým šlehačkovým krémem.",
+    "IngredientsRaw": "vejce|8 ks\npráškový cukr|180 g\nmleté ořechy|180 g\nmleté piškoty|50 g\nprášek do pečiva|1/2 ks\nsmetana ke šlehání|1 l\nčokoláda na vaření|250 g\nčokoláda (na posypání)",
+    "Steps": [
+      "24 hodin před pečením převařte šlehačku s čokoládou za stálého míchání. Dobře vychlaďte.",
+      "Z bílků vyšlehejte sníh.",
+      "Smíchejte žloutky, cukr, ořechy, piškoty, prášek do pečiva a sníh.",
+      "Plech vyložte pečicím papírem a hmotu upečte. Po dopečení a mírném vychladnutí vyklopte korpus zákusku a stáhněte z něj papír.",
+      "Nakonec ušlehejte vychlazenou šlehačku a rozetřete ji po korpusu. Posypte čokoládou."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/%C4%8Cokol%C3%A1dovosmetanov%C3%BD_z%C3%A1kusek",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/%C4%8Cokol%C3%A1dovosmetanov%C3%BD_z%C3%A1kusek"
+  },
+  {
+    "Id": "pecene-brambory",
+    "CzechName": "Pečené brambory",
+    "Language": "cs",
+    "Tags": [],
+    "Description": "Jednoduché sytické jídlo: brambory pečené v pekáči s točeným salámem, sýrem a cibulí.",
+    "IngredientsRaw": "brambory\ntočený salám\nsýr (gouda nebo eidam, krájený nebo strouhaný)\nniva\nmajoránka\ngrilovací koření\ncibule|1 ks\nsůl\nolej (na pekáč)",
+    "Steps": [
+      "Brambory nakrájejte a naskládejte na olejem natřený pekáč tak, aby mezi nimi nebyly mezery. Brambor by nikdy nemělo být málo.",
+      "Lehce osolte, posypte grilovacím kořením a majoránkou, s kterou nemusíte šetřit.",
+      "Vložte do předehřáté trouby na 150 až 200 °C a pečte asi 30 až 60 minut, až budou brambory měkké a lehounce opečené.",
+      "Naházejte na ně točený salám a asi za 5 až 10 minut sýr včetně nivy.",
+      "Když se sýr lehce rozteče, přidejte nakrájenou cibuli a za chvíli brambory vyndejte z trouby."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Pe%C4%8Den%C3%A9_brambory",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Pe%C4%8Den%C3%A9_brambory"
+  },
+  {
+    "Id": "hruskovy-kolac",
+    "CzechName": "Hruškový koláč",
+    "Language": "cs",
+    "Tags": [],
+    "Description": "Ořechové těsto, smetanová náplň s hruškami a sněhová poleva s ořechy a mandlemi.",
+    "IngredientsRaw": "polohrubá mouka|150 g\npráškový cukr (do těsta)|70 g\nvlašské ořechy (do těsta)|100 g\nvejce (do těsta)|1 ks\nmáslo|100 g\nhrušky|3 ks\ncitrónová šťáva|2 lžíce\nvejce (do náplně)|3 ks\nvanilkový cukr|1 ks\npráškový cukr (do náplně)|100 g\nkysaná smetana|2 dl\nsolamyl|2 lžíce\nmandle (na zdobení)\nbílek (na sníh)|1 ks\ncukr krupice (na sníh)|50 g\nvlašské ořechy (do sněhu)|50 g",
+    "Steps": [
+      "Do mísy dejte mouku, cukr, pomleté ořechy, vejce a máslo postrouhané na hrubším struhadle a vypracujte vláčné těsto.",
+      "Dvě třetiny těsta rozválejte do kruhu a dejte do vymaštěné a strouhankou vysypané formy. Ze zbylého těsta udělejte váleček, roztlačte ho a vyložte boky formy. Předpečte ve vyhřáté troubě.",
+      "Oloupané hrušky rozpulte, vykrojte jadřinec a potřete citrónovou šťávou.",
+      "Kyselou smetanu vymíchejte s vejci, solamylem, cukrem a vanilkovým cukrem. Směs vlijte na těsto a pečte.",
+      "Bílek vyšlehejte, přidejte krystalový cukr a šlehejte, než se cukr rozpustí. Nakonec přidejte a promíchejte pomleté ořechy.",
+      "Na zapečenou smetanovou náplň rozložte hrušky, potřete sněhem, posypte mandlemi a zapečte."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Hru%C5%A1kov%C3%BD_kol%C3%A1%C4%8D",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Hru%C5%A1kov%C3%BD_kol%C3%A1%C4%8D"
+  },
+  {
+    "Id": "tip-uspora-vareni",
+    "CzechName": "Úsporné vaření rýže nebo těstovin",
+    "Aliases": [ "vaření rýže", "vaření těstovin" ],
+    "Language": "cs",
+    "Tags": [ "Tips" ],
+    "Description": "Jak ušetřit energii při vaření příloh, které nasákají hodně vody.",
+    "IngredientsRaw": "",
+    "Steps": [
+      "U příloh, které při vaření načerpají hodně vody (rýže, těstoviny, luštěniny, brambory), není nutné udržovat vodu trvale ve varu. Úprava neprobíhá varem, ale teplotou okolní vody, a proto není důležité, jestli má voda 100 °C, nebo jen 95 °C.",
+      "Vodu přiměřeně osolte, přidejte přílohu a rychle přiveďte do varu. Pak vařič vypněte a celý hrnec s pokličkou zabalte do utěrek, aby byl tepelně izolovaný.",
+      "Postup si nejdřív vyzkoušejte, ať nic nepřevaříte ani nenecháte nedodělané. Obecně je potřeba o trochu delší doba než při trvalém varu. Některé druhy těstovin mohou trvalý var vyžadovat, pokud nemají být lepivé a křupavé zároveň.",
+      "Na elektrické plotně nechte po uvedení vody do varu hrnec trochu vychladnout a až pak ho zakryjte, protože plotna má tepelnou setrvačnost a hrnec by mohl vykypět i po vypnutí proudu.",
+      "Výhody jsou úspora energie, menší riziko připálení nebo vykypění pěny, méně vlhkosti v kuchyni a volná plotna.",
+      "Chcete-li rýži podávat co nejdříve, vyklopte ji nad dřezem do cedníku, asi 5 vteřin ji propláchněte silným proudem vlažné vody a překlopte zpět do hrnce. Rýže se tím ochladí na vhodnou teplotu a zbaví se slizké vody z vaření. Obvykle ji pak stačí mírně přisolit."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/%C3%9Asporn%C3%A9_va%C5%99en%C3%AD_r%C3%BD%C5%BEe_nebo_t%C4%9Bstovin",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/%C3%9Asporn%C3%A9_va%C5%99en%C3%AD_r%C3%BD%C5%BEe_nebo_t%C4%9Bstovin"
+  }
+]

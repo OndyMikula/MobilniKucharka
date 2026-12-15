@@ -1,0 +1,42 @@
+[
+  {
+    "Id": "palacinky",
+    "CzechName": "Palačinky",
+    "EnglishName": "Palatschinken (Czech/Austrian Crepes)",
+    "Language": "en",
+    "Description": "| Cuisine of Czechia | Cuisine of Austria",
+    "IngredientsRaw": "milk|250 ml\nflour (wheat or spelt)|150 g\neggs|3 ks\nsalt|1 pinch\nA few drops rum (optional)\nMineral water (optional, makes the dough more fluffy)",
+    "Steps": [
+      "Mix the flour with the milk, stirring thoroughly. Mix in the eggs one-by-one, then stir in the salt and rum. If desired, thin the batter with a bit of mineral water.",
+      "Heat the pan well. Add a drop of oil and rub it over the pan with a kitchen towel.",
+      "Ladle a dipperful of the batter into the pan, tilting the pan so that the batter spreads as evenly as possible over the whole pan. Alternatively, you can accomplish this by using a special wooden tool used to spread crêpes.",
+      "Let cook about 45 seconds to 1 minute until the top of the palatschinke is dry.",
+      "Flip the pancake over, and allow it to brown for about 30 seconds on the other side. Remove from the pan, and set aside.",
+      "Repeat the cooking process until you have used up all the batter."
+    ],
+    "SourceUrl": "https://en.wikibooks.org/wiki/Cookbook%3APalatschinken_%28Czech/Austrian_Crepes%29",
+    "Attribution": "Wikibooks Cookbook contributors, CC BY-SA - https://en.wikibooks.org/wiki/Cookbook%3APalatschinken_%28Czech/Austrian_Crepes%29"
+  },
+  {
+    "Id": "kyselo",
+    "CzechName": "Kyselo",
+    "EnglishName": "Kyselo (Czech Sourdough Mushroom Soup)",
+    "Aliases": [ "houbová polévka" ],
+    "Language": "en",
+    "Description": "Kyselo or krkonošské kyselo is a traditional Bohemian sour soup featuring mushrooms and sourdough. It originates from the Krkonoše mountain region in northern Bohemia. Kyselo is a nutritious food, so it is often served as a main course, but in small quantities it could also be served as a soup course.",
+    "IngredientsRaw": "Potatoes\nsourdough starter, ideally made with rye flour|100 g\ndried porcini mushrooms, preferably Central European|15 g\ncaraway seeds|1 tablespoon\nwater|1250 ml\nonion, chopped|1 ks\nbutter|20 g\nchicken eggs|3 ks\nSalt\nVinegar\nChopped green herbs, such as parsley or scallion",
+    "Steps": [
+      "Boil potatoes with their skins, then peel them, chop onto small pieces and roast it in a pan (without adding grease).",
+      "Put 250 ml tepid water into a bowl. Stir in the sourdough starter. Cover with a clean cloth, and let rest at room temperature for 30 minutes to 3 hours.",
+      "Put 1000 ml water into a stockpot. Add the dried mushrooms and caraway, and boil for at least 15 minutes to make a strong broth.",
+      "Carefully add the sourdough mixture into the broth, stirring well—there is a danger that the sourdough will shrink into small dumplings.",
+      "Boil the soup, stirring, until the sourdough thickens the mixture. This should take about 10 minutes.",
+      "Sauté the chopped onion with butter in a pan. Stir it into the soup.",
+      "Beat the eggs with a pinch of salt, and scramble them in an ungreased pan. Stir the cooked eggs into the soup.",
+      "Season the soup to taste with salt and vinegar. It should be mildly sour, flavored primarily by the mushrooms and sourdough.",
+      "Served the soup hot, garnished with the chopped herbs, with the potatoes as a side dish. Individual diners may wish to add additional vinegar and salt to taste."
+    ],
+    "SourceUrl": "https://en.wikibooks.org/wiki/Cookbook%3AKyselo_%28Czech_Sourdough_Mushroom_Soup%29",
+    "Attribution": "Wikibooks Cookbook contributors, CC BY-SA - https://en.wikibooks.org/wiki/Cookbook%3AKyselo_%28Czech_Sourdough_Mushroom_Soup%29"
+  }
+]

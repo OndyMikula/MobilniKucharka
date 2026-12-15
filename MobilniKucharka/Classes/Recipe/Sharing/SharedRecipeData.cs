@@ -18,6 +18,8 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
         public string StepsJson_EN { get; set; } = "";
         public string EquipmentJson { get; set; } = "";
         public string DietaryFlagsJson { get; set; } = "";
+        public string Attribution { get; set; } = "";
+        public string TagsJson { get; set; } = "[]";
         public double Rating { get; set; }
         public double Protein { get; set; }
         public double Carbs { get; set; }
@@ -57,6 +59,8 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
                 StepsJson_EN = recipe.StepsJson_EN,
                 EquipmentJson = recipe.EquipmentJson,
                 DietaryFlagsJson = recipe.DietaryFlagsJson,
+                Attribution = recipe.Attribution,
+                TagsJson = recipe.TagsJson,
                 Rating = recipe.Rating,
                 Protein = recipe.Protein,
                 Carbs = recipe.Carbs,
@@ -128,6 +132,8 @@ namespace MobilniKucharka.Classes.Recipe.Sharing
                 StepsJson_EN = SanitizeNestedJson(shared.StepsJson_EN),
                 EquipmentJson = SanitizeNestedJson(shared.EquipmentJson),
                 DietaryFlagsJson = SanitizeNestedJson(shared.DietaryFlagsJson),
+                Attribution = shared.Attribution ?? string.Empty,
+                TagsJson = shared.TagsJson ?? "[]",
                 Protein = shared.Protein,
                 Carbs = shared.Carbs,
                 Fat = shared.Fat,

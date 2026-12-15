@@ -54,6 +54,8 @@ namespace MobilniKucharka.Classes.Recipe
 
         public string SourceUrl { get; set; } = string.Empty;
         public string ExternalSourceId { get; set; } = string.Empty;
+        public string Attribution { get; set; } = string.Empty;
+        public string TagsJson { get; set; } = "[]";
 
         // Recept dočasně uložený ze SearchPage (zobrazený přes "Detail", ale zatím NEimportovaný).
         // Takové recepty se smažou při dalším spuštění internetového hledání (viz
@@ -170,5 +172,25 @@ namespace MobilniKucharka.Classes.Recipe
         // Mělká kopie pro DISPLAY účely - EnsureRecipeLanguageAsync ji používá k vrácení přeložené
         // verze IngredientsRaw/DescriptionText, aniž by se cokoliv zapsalo zpět do DB.
         public Recipe ShallowClone() => (Recipe)MemberwiseClone();
+
+        private List<string>? _tags;
+        [Ignore]
+        public List<string> Tags
+        {
+            get
+            {
+                if (_tags == null)
+                {
+                    try { _tags = string.IsNullOrEmpty(TagsJson) ? [] : JsonSerializer.Deserialize<List<string>>(TagsJson) ?? []; }
+                    catch (JsonException ex) { AppLog.WriteError(AppErrorCodes.RecipeJson, "Recipe", $"TagsJson unreadable (recipe {Id})", ex); _tags = []; }
+                }
+                return _tags;
+            }
+            set
+            {
+                _tags = value;
+                TagsJson = JsonSerializer.Serialize(value);
+            }
+        }
     }
 }

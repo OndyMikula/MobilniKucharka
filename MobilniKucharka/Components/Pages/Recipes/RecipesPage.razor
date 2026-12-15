@@ -47,6 +47,8 @@
             <button type="button" class="btn-dev" @onclick="OnCheckDeepLQuotaClickedAsync">@Tr("📊 Zkontrolovat DeepL kvótu")</button>
             <button type="button" class="btn-dev" @onclick="OnGenerateTestRecipesClickedAsync">@Tr("🧪 Vygenerovat 200 testovacích receptů")</button>
             <button type="button" class="btn-dev" @onclick="OnDeleteTestRecipesClickedAsync">@Tr("↩️ Vrátit testovací recepty zpět")</button>
+            <button type="button" class="btn-dev" @onclick="OnExportBakedClickedAsync">@Tr("📥 Exportovat tradiční recepty (JSON)")</button>
+            <button type="button" class="btn-dev" @onclick="OnExportImagesClickedAsync">@Tr("🖼️ Stáhnout obrázky tradičních receptů (ZIP)")</button>
         </div>
     }
 
@@ -403,6 +405,70 @@
         int removed = await App.Database.DeleteTestRecipesAsync();
         await LoadPageDataAsync(forceReload: true);
         await DialogService.ShowAlertAsync(Tr("Hotovo"), string.Format(Tr("Odstraněno testovacích receptů: {0}"), removed), "OK");
+    }
+
+    private async Task OnExportBakedClickedAsync()
+    {
+        var baked = new List<BakedRecipe>();
+        var failed = new List<string>();
+
+        foreach (var entry in TraditionalRecipeCatalog.All)
+        {
+            var item = await WikiRecipeService.FetchBakedAsync(entry);
+            if (item == null) failed.Add(entry.Id);
+            else baked.Add(item);
+        }
+
+        var options = new System.Text.Json.JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
+        string path = Path.Combine(FileSystem.CacheDirectory, "traditional_recipes_cs.json");
+        await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(baked, options));
+
+        await DialogService.ShowAlertAsync("Traditional Czech", $"OK: {baked.Count}\nFailed: {string.Join(", ", failed)}", "OK");
+        await Share.Default.RequestAsync(new ShareFileRequest { Title = "traditional_recipes_cs.json", File = new ShareFile(path) });
+    }
+
+    private async Task OnExportImagesClickedAsync()
+    {
+        var recipes = await TraditionalRecipeStore.LoadAsync();
+
+        string dir = Path.Combine(FileSystem.CacheDirectory, "traditional_images_out");
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        Directory.CreateDirectory(dir);
+
+        var index = new List<BakedImage>();
+        var missing = new List<string>();
+
+        foreach (var recipe in recipes.Where(r => !TraditionalRecipeStore.IsTip(r)))
+        {
+            var image = await WikiImageService.FindAsync(recipe);
+            if (image == null)
+            {
+                missing.Add(recipe.Id);
+                continue;
+            }
+
+            await File.WriteAllBytesAsync(Path.Combine(dir, image.FileName), image.Bytes);
+            index.Add(new BakedImage { Id = recipe.Id, File = image.FileName, Attribution = image.Attribution, Origin = image.Origin });
+        }
+
+        var options = new System.Text.Json.JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+        await File.WriteAllTextAsync(Path.Combine(dir, "traditional_images_cs.json"), System.Text.Json.JsonSerializer.Serialize(index, options));
+
+        string zipPath = Path.Combine(FileSystem.CacheDirectory, "traditional_images_cs.zip");
+        if (File.Exists(zipPath)) File.Delete(zipPath);
+        System.IO.Compression.ZipFile.CreateFromDirectory(dir, zipPath);
+
+        await DialogService.ShowAlertAsync("Traditional Czech", $"Images: {index.Count}\nNo image: {string.Join(", ", missing)}", "OK");
+        await Share.Default.RequestAsync(new ShareFileRequest { Title = "traditional_images_cs.zip", File = new ShareFile(zipPath) });
     }
 
     public void Dispose()

@@ -237,6 +237,11 @@
     {
         if (_searchService == null) return null;
 
+        if (result.Source == ExternalRecipeSource.WikiCzech)
+        {
+            return await App.Database.GetOrImportTraditionalRecipeAsync(result.ExternalId);
+        }
+
         if (result.Source == ExternalRecipeSource.MealDb && result.MealDbData != null)
         {
             var completed = await RecipeSearchService.CompleteMealDbResultAsync(result);

@@ -125,7 +125,7 @@
                 <div class="detail-card">
                     @foreach (var ingredient in _ingredients)
                     {
-                        <div class="ingredient-row" @key="ingredient.ProductId" @onclick="() => OnIngredientTappedAsync(ingredient)">
+                        <div class="ingredient-row" @key="ingredient" @onclick="() => OnIngredientTappedAsync(ingredient)">
                             <span class="ingredient-name">@ingredient.Name</span>
                             <span class="ingredient-amount">@ingredient.AmountText</span>
                             <span class="ingredient-cost">@ingredient.CostText</span>
@@ -171,17 +171,36 @@
                         </div>
                     }
                 </div>
+
+                @if (_cookingTip != null)
+                {
+                    <h3 class="tip-heading">@Tr("Tipy:")</h3>
+                    <div class="tip-box">
+                        <span class="tip-icon">!</span>
+                        <div class="tip-text">
+                            @_cookingTip.Text
+                            <span class="tip-source">@_cookingTip.Source</span>
+                        </div>
+                    </div>
+                }
             </div>
 
             <!-- ZDROJ -->
-            @if (!string.IsNullOrWhiteSpace(_recipe.SourceUrl))
-            {
-                <button type="button" class="recipe-source-link" @onclick="OnSourceLinkClickedAsync">🔗 @Tr("Zobrazit původní recept")</button>
-            }
-            else if (string.IsNullOrWhiteSpace(_recipe.ExternalSourceId))
-            {
-                <p class="recipe-source-link" style="text-decoration: none; cursor: default;">@Tr("Recept vytvořen uživatelem")</p>
-            }
+            <div class="source-block">
+                @if (!string.IsNullOrWhiteSpace(GetSourceLink()))
+                {
+                    <a class="text-link" href="@GetSourceLink()" @onclick="OnSourceLinkClickedAsync" @onclick:preventDefault="true">🔗 @Tr("Zobrazit původní recept")</a>
+                }
+                else if (string.IsNullOrWhiteSpace(_recipe.ExternalSourceId))
+                {
+                    <p class="source-note">@Tr("Recept vytvořen uživatelem")</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_recipe.Attribution))
+                {
+                    <LinkText Text="@_recipe.Attribution" />
+                }
+            </div>
 
             <!-- HODNOCENI -->
             <div class="recipe-detail-rating-section">
@@ -312,6 +331,7 @@
     private bool _isFavorite;
     private List<DisplayIngredient> _ingredients = [];
     private List<DisplayStep> _steps = [];
+    private CookingTip? _cookingTip;
     private List<string> _displayEquipment = [];
     private string _totalPriceText = string.Empty;
     private string _peopleCountBadgeText = string.Empty;
@@ -465,6 +485,7 @@
         }
 
         _ingredients = ingredients;
+        _cookingTip = CookingTipsService.GetTip(ingredients.Select(i => i.Name));
 
         var rawSteps = currentLang == "cs" ? recipe.Steps_CS : recipe.Steps_EN;
         _steps = rawSteps.Select((stepText, index) => new DisplayStep { StepNumber = index + 1, StepText = stepText }).ToList();
@@ -1049,10 +1070,23 @@
         RecipeListCache.Invalidate();
     }
 
+    // Vlastní zdroj; u starších importů z TheMealDB jejich stránka
+    private string? GetSourceLink()
+    {
+        if (_recipe == null) return null;
+        if (!string.IsNullOrWhiteSpace(_recipe.SourceUrl)) return _recipe.SourceUrl;
+
+        const string mealDbPrefix = "mealdb_";
+        return _recipe.ExternalSourceId.StartsWith(mealDbPrefix, StringComparison.Ordinal)
+            ? $"https://www.themealdb.com/meal/{_recipe.ExternalSourceId[mealDbPrefix.Length..]}"
+            : null;
+    }
+
     private async Task OnSourceLinkClickedAsync()
     {
-        if (_recipe == null || string.IsNullOrWhiteSpace(_recipe.SourceUrl)) return;
-        await Launcher.Default.OpenAsync(_recipe.SourceUrl);
+        string? url = GetSourceLink();
+        if (url == null) return;
+        await Launcher.Default.OpenAsync(url);
     }
 
     private async Task OnBackClickedAsync()

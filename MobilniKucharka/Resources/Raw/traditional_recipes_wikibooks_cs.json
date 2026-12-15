@@ -1,0 +1,289 @@
+[
+  {
+    "Id": "houskove-knedliky",
+    "CzechName": "Houskové knedlíky",
+    "Aliases": [ "houskový knedlík" ],
+    "Language": "cs",
+    "Description": "Kynuté knedlíky z těsta s kostičkami žemle, vařené v podlouhlých šiškách a krájené na plátky.",
+    "IngredientsRaw": "mléko\ndroždí\nhrubá mouka\nsůl\nvejce\nžemle\nolej (na potření)",
+    "Steps": [
+      "Z trochy vlažného mléka, droždí a mouky připravte kvásek a nechte ho vykynout.",
+      "Do mísy dejte mouku, sůl, vejce a kvásek, zamíchejte a zpracujte v těsto.",
+      "Do těsta zamíchejte na kostičky nakrájenou žemli.",
+      "Těsto nechte vykynout alespoň půl hodiny.",
+      "Rozkrájejte ho na díly a vyválejte z nich podlouhlé šišky, aby se vešly do hrnce.",
+      "Vkládejte je do vroucí mírně osolené vody a vařte asi 20 až 25 minut, během varu knedlíky obracejte.",
+      "Uvařené knedlíky vyjměte, propíchněte vidličkou, aby vyprchala pára a nesrazily se, potřete olejem a ihned nakrájejte na plátky."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Houskov%C3%A9_knedl%C3%ADky",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Houskov%C3%A9_knedl%C3%ADky"
+  },
+  {
+    "Id": "hrneckove-knedliky",
+    "CzechName": "Hrnečkové knedlíky",
+    "Language": "cs",
+    "Description": "Rychlé knedlíky vařené v porcelánových hrnečcích, vhodná náhrada běžného houskového knedlíku.",
+    "IngredientsRaw": "mléko|2 hrnky\nhrubá mouka|2 hrnky\nvejce|2 ks\nprášek do pečiva|1/2 ks\nrohlíky|2 ks\nsůl\nmáslo (na vymazání hrnků)",
+    "Steps": [
+      "Použijte 3 stejně velké porcelánové hrnky; poměr surovin je pro hrnky o objemu 0,2 až 0,25 litru.",
+      "Rohlíky nakrájejte na kostičky a všechny suroviny smíchejte v míse. Tři hrnky vymažte máslem a naplňte je těstem do 2/3.",
+      "V hrnci přiveďte k varu čistou vodu, její hladina po vložení hrnků má dosahovat zhruba do poloviny (nejvýše 2/3) výšky hrnků.",
+      "Vložte hrnky do vroucí vody, hrnec přiklopte a vařte 22 minut.",
+      "Opatrně vyjměte, vyklopte a rozkrájejte. Množství vystačí na zhruba 15 knedlíků, tedy 3 běžné porce."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Hrne%C4%8Dkov%C3%A9_knedl%C3%ADky",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Hrne%C4%8Dkov%C3%A9_knedl%C3%ADky"
+  },
+  {
+    "Id": "ovocne-knedliky-kynute",
+    "CzechName": "Ovocné knedlíky z kynutého těsta",
+    "Aliases": [ "ovocné knedlíky" ],
+    "Language": "cs",
+    "Description": "Kynuté knedlíky plněné ovocem, vařené ve vodě nebo v páře.",
+    "IngredientsRaw": "ovoce (dle výběru)\nmléko|1/4 l\nhrubá mouka|400 g\ndroždí|15 g\ncukr\nsůl\nvejce|1 ks\nmoučkový cukr, tvaroh, omastek nebo strouhanka (na dochucení)",
+    "Steps": [
+      "Zadělejte kvásek z 1/4 l mléka, špetky cukru a droždí.",
+      "Mezitím dejte hrubou mouku do mísy, osolte (zarovnaná kávová lžička) a osladte (plná kávová lžička). Přidejte vejce (žloutek i bílek) a vzešlý kvásek. Těsto má být tvárné, případně ho zřeďte vlažnou vodou nebo mlékem.",
+      "Zpracovávejte důkladně, pokud možno šťouchejte vařečkou, aby se ke kvasnicím dostal vzduch, aspoň 1/4 hodiny. Pak těsto dejte pod utěrku kynout. Musí dobře nakynout, jinak budou knedlíky cítit kvasnicemi nebo se těsto srazí.",
+      "Po vykynutí zabalte do těsta ovoce podle vlastního výběru (meruňky, hrušky, jablka, jahody, borůvky, špendlíky). Lepší je vyndat pecky nebo ovoce rozříznout; kyselejší ovoce přisladte. Pokud voda může proniknout dovnitř, knedlíky se většinou rozpadnou.",
+      "Vařte v páře 12 minut, ve vodě 10 minut. Pára je lepší, protože se knedlíky většinou nesrazí.",
+      "Podávejte pokud možno ještě horké, podle libosti s moučkovým cukrem, tvarohem, omastkem nebo strouhankou."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Ovocn%C3%A9_knedl%C3%ADky_z_kynut%C3%A9ho_t%C4%9Bsta",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Ovocn%C3%A9_knedl%C3%ADky_z_kynut%C3%A9ho_t%C4%9Bsta"
+  },
+  {
+    "Id": "ovocne-knedliky-tvarohove",
+    "CzechName": "Ovocné knedlíky z tvarohového těsta",
+    "Aliases": [ "ovocné knedlíky", "tvarohové knedlíky" ],
+    "Language": "cs",
+    "Description": "Knedlíky z tvarohového těsta plněné ovocem, podávané sypané tvarohem a cukrem.",
+    "IngredientsRaw": "ovoce (dle výběru)\nmáslo|50 g\ncukr|50 g\nměkký tvaroh|250 g\nvejce|1 ks\nhrubá mouka|200 g",
+    "Steps": [
+      "Máslo utřete s cukrem, přidejte tvaroh, vejce a mouku a vypracujte těsto.",
+      "Z těsta vytvořte placičku, vložte do ní ovoce a obalte ho rovnoměrnou vrstvou těsta. Knedlík pečlivě uzavřete.",
+      "Vařte v osolené vodě.",
+      "Podávejte sypané tvarohem a cukrem."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Ovocn%C3%A9_knedl%C3%ADky_z_tvarohov%C3%A9ho_t%C4%9Bsta",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Ovocn%C3%A9_knedl%C3%ADky_z_tvarohov%C3%A9ho_t%C4%9Bsta"
+  },
+  {
+    "Id": "smazeny-syr",
+    "CzechName": "Smažený sýr",
+    "Aliases": [ "smažák" ],
+    "Language": "cs",
+    "Description": "Plátky eidamu nebo ementálu obalené v mouce, vejci a strouhance a smažené dozlatova.",
+    "IngredientsRaw": "eidam nebo ementál vcelku|400 g\nhladká mouka (několik lžic)\nstrouhanka (několik lžic)\nvejce (2 až 3)\nmléko nebo voda (pár lžic, není nutné)\nsůl nebo vegeta (špetka)\ntuk na smažení",
+    "Steps": [
+      "Do jednoho talíře připravte mouku, do druhého strouhanku a do hlubokého rozšlehejte vejce se špetkou soli nebo vegety. Pokud by vejce na obalení nestačilo, přidejte trochu mléka nebo vody, ale vejce nesmí být příliš řídké.",
+      "Sýr rozkrájejte rovnoměrně na 4 plátky a postupně je obalte v mouce, vejci a strouhance, nejlépe třikrát, aby sýr neutekl přes obal na pánev a krusta byla křupavější.",
+      "Obalené plátky smažte na pánvi nebo ve fritovacím hrnci v rozehřátém tuku z obou stran do zlatova.",
+      "Podávejte co nejrychleji po usmažení, aby sýr neztuhl, například s vařenými bramborami, zeleninovou oblohou a tatarkou.",
+      "Tip: obalený sýr lze před smažením asi na 20 minut dát do mrazáku. Plátky můžete také rozkrojit a vložit mezi ně šunku nebo libovější slaninu."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Sma%C5%BEen%C3%BD_s%C3%BDr",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Sma%C5%BEen%C3%BD_s%C3%BDr"
+  },
+  {
+    "Id": "svickova",
+    "CzechName": "Svíčková na smetaně",
+    "Aliases": [ "svíčková", "svíčková omáčka" ],
+    "Language": "cs",
+    "Description": "Klasický pokrm české kuchyně: dušené maso v smetanové omáčce z kořenové zeleniny, tradičně s houskovým nebo kynutým knedlíkem.",
+    "IngredientsRaw": "cibule|1 ks\nmrkev|2 ks\nceler|1/2 ks\npetržel|1 ks\npepř\nnové koření\nbobkový list|3 ks\nmaso na svíčkovou\nslanina (na prošpikování)\nsůl\nhladká mouka\nsmetana na šlehání|1 dl\nocet (dle chuti)\ncukr (dle chuti)\ncitron (kolečko)\nbrusinky nebo brusinková marmeláda|1 lžička",
+    "Steps": [
+      "Cibuli nakrájejte a v hrnci zpěňte, přidejte mrkev nakrájenou na kolečka, celer, petržel, pepř, bobkový list a nové koření (5 kuliček pepře, 3 kuličky nového koření, 3 bobkové listy). Chvilku podusíte.",
+      "Mezitím maso prošpikujte slaninou a osolte. Vložte ho do hrnce se zeleninou a čas od času ho obraťte.",
+      "Po 10 minutách přidejte trochu teplé vody a dusíte. Za občasného podlití maso v omáčce dusíte asi 2 hodiny, až změkne.",
+      "Maso naporcujte napříč. Z omáčky vyndejte koření a omáčku rozmixujte nebo přepasírujte.",
+      "Přidejte do ní smetanu s hladkou moukou a stále míchejte. Nakonec podle chuti okyselte (ocet) a osladte (cukr).",
+      "Podávejte s houskovými nebo kynutými knedlíky, ozdobené citronem, šlehačkou a brusinkami."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Sv%C3%AD%C4%8Dkov%C3%A1_na_smetan%C4%9B",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Sv%C3%AD%C4%8Dkov%C3%A1_na_smetan%C4%9B"
+  },
+  {
+    "Id": "sipkova-omacka",
+    "CzechName": "Šípková omáčka",
+    "Language": "cs",
+    "Description": "Sladkokyselá omáčka z šípkové zavařeniny a vína, podávaná ke zvěřině a pečenému masu.",
+    "IngredientsRaw": "šípková zavařenina|2 lžíce\nmáslo|40 g\nhladká nebo polohrubá mouka|50 g\nbílé nebo červené víno|2 dl\nhřebíček\nbujón nebo vývar\ncukr\nocet nebo citronová šťáva\nsůl",
+    "Steps": [
+      "Z másla a mouky připravte jíšku. Zřeďte ji vodou nebo vývarem (případně vodou s bujónem), rozmíchejte a nechte krátce povařit.",
+      "Přidejte zavařeninu, víno, 3 hřebíčky a špetku soli a nechte chvíli probublávat na mírném plameni. Můžete přidat trochu strouhané citronové kůry.",
+      "Pokud nemáte zavařeninu, uvařte asi 150 g čerstvých nebo 100 g sušených šípků do změknutí, rozmixujte je a propasírujte sítkem. Podle chuti osladte a okyselte, případně dosolte a nechte přejít varem.",
+      "Podávejte ke zvěřině pečené nadivoko; hodí se také k vepřové pečeni nebo k vepřovému či zvěřinovému steaku."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/%C5%A0%C3%ADpkov%C3%A1_om%C3%A1%C4%8Dka",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/%C5%A0%C3%ADpkov%C3%A1_om%C3%A1%C4%8Dka"
+  },
+  {
+    "Id": "sekana",
+    "CzechName": "Sekaná",
+    "Aliases": [ "sekaná pečeně" ],
+    "Language": "cs",
+    "Description": "Pečené mleté maso s cibulí, vejcem a strouhankou ve tvaru oválné šišky.",
+    "IngredientsRaw": "mleté maso\ncibule\nzelenina (dle chuti)\nvejce\nstrouhanka\nmouka\nsůl\nkoření (dle chuti)",
+    "Steps": [
+      "Do mletého masa vmíchejte nadrobno nakrájenou zeleninu, bylinky, sůl a koření.",
+      "Přidejte vejce a mouku a/nebo strouhanku.",
+      "Po řádném promísení vytvarujte do požadovaného tvaru (nejčastěji oválná šiška) a pečte v troubě.",
+      "Asi po třiceti minutách je sekaná upečená. Podávejte nejčastěji s bramborami nebo s chlebem."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Sekan%C3%A1",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Sekan%C3%A1"
+  },
+  {
+    "Id": "vinna-klobasa",
+    "CzechName": "Vinná klobása",
+    "Language": "cs",
+    "Description": "Domácí klobása z vepřového masa, rohlíků, smetany a bílého vína, podávaná s bramborami nebo bramborovým salátem.",
+    "IngredientsRaw": "vepřová plec|200 g\nvepřový bok|450 g\nvejce|1 ks\ntvrdé rohlíky|2 ks\nsmetana 30% (vychlazená)|100 ml\nmléko|100 ml\nsuché bílé víno (vychlazené)|80 ml\nsůl|20 g\npepř|1 g\nmuškátový květ|1 g\nmletý hřebíček|1 g\nskopová střeva (4 m)",
+    "Steps": [
+      "Zvlášť umelte na jemno vepřovou plec a vepřový bok a dejte je vychladit do lednice.",
+      "Rohlíky nakrájejte na asi 5 cm kostky, namočte do mléka a nechte v lednici nasáknout.",
+      "V robotu smíchejte všechny suroviny, přičemž dbejte, aby byly co nejstudenější: nejdřív umletou plec, sůl a koření, postupně přidejte ledovou smetanu, vychlazené bílé víno a vejce, nakonec umletý bok a rohlíky. Vše se musí spojit v jednolitou hmotu.",
+      "Hmotu nechte asi hodinu vychladit v lednici a pak ji narazte do skopových střev.",
+      "Klobásu tepelně zpracujte do 24 hodin od zamíchání, protože mléko s vínem kvasí. Lze ji vařit, péct v troubě nebo na grilu; před smažením na pánvi ji lehce obalte v mouce nebo v trojobalu. Směs lze připravit i jako karbanátky bez střev.",
+      "Podávejte s bramborovým salátem, bramborovou kaší nebo bramborami."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Vinn%C3%A1_klob%C3%A1sa",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Vinn%C3%A1_klob%C3%A1sa"
+  },
+  {
+    "Id": "bramborova-kase",
+    "CzechName": "Bramborová kaše",
+    "Language": "cs",
+    "Description": "Rozšťouchané vařené brambory s mlékem a máslem.",
+    "IngredientsRaw": "brambory|750 g\nmléko|250 ml\nmáslo nebo margarín\nsůl",
+    "Steps": [
+      "Brambory umyjte, oloupejte (nové lze vařit i se slupkou), nakrájejte a vložte do hrnce s vodou.",
+      "Vodu osolte, přiveďte k varu a vařte, dokud nejsou brambory měkké; delší doba nevadí.",
+      "Slijte vodu a brambory začněte rozšťouchávat, přičemž postupně přidávejte máslo nebo margarín.",
+      "Za stálého šťouchání přilévejte vlažné mléko, dokud kaše nemá požadovanou konzistenci."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Bramborov%C3%A1_ka%C5%A1e",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Bramborov%C3%A1_ka%C5%A1e"
+  },
+  {
+    "Id": "dusene-cervene-zeli",
+    "CzechName": "Dušené červené zelí",
+    "Language": "cs",
+    "Description": "Nadrobno nakrájené červené zelí dušené doměkka, dochucené octem, cukrem a rybízovou marmeládou.",
+    "IngredientsRaw": "červené zelí|800 g\nmáslo|40 g\nmletý pepř\ncukr\nocet\nsůl\nrybízová marmeláda (dle chuti)",
+    "Steps": [
+      "Nadrobno nakrájené zelí nasypte do kastrolu s malým množstvím vroucí osolené vody a dusíte doměkka, až se téměř všechna voda odpaří.",
+      "Zelí omastěte máslem a podle chuti dochuťte octem, marmeládou, mletým pepřem a cukrem."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Du%C5%A1en%C3%A9_%C4%8Derven%C3%A9_zel%C3%AD",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Du%C5%A1en%C3%A9_%C4%8Derven%C3%A9_zel%C3%AD"
+  },
+  {
+    "Id": "krupicova-kase",
+    "CzechName": "Krupicová kaše",
+    "Language": "cs",
+    "Description": "Rychlá sladká kaše z mléka a krupice, posypaná cukrem, kakaem nebo politá máslem.",
+    "IngredientsRaw": "mléko|1 l\nkrupice|100 g\nmáslo|40 g\nsůl\ncukr krystal\nkakao\nmoučkový cukr",
+    "Steps": [
+      "Do menšího hrnce nalijte mléko, přidejte špetku soli a kousky másla a vařte.",
+      "Do vroucího mléka za stálého míchání vsypte krupici a míchejte, dokud nezhoustne.",
+      "Do hotové kaše vsypte cukr a podávejte na talíři. Pro ozdobení můžete posypat kakaem nebo moučkovým cukrem, případně polít rozpuštěným máslem."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Krupicov%C3%A1_ka%C5%A1e",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Krupicov%C3%A1_ka%C5%A1e"
+  },
+  {
+    "Id": "livanecky",
+    "CzechName": "Lívanečky",
+    "Language": "cs",
+    "Description": "Sladké lívanečky z těsta se sněhem z bílků, smažené v lívanečníku.",
+    "IngredientsRaw": "vejce|3 ks\nmléko|500 ml\nmouka\nsůl\ncukr\nolej (na smažení)",
+    "Steps": [
+      "Do 3 žloutků zašlehejte mléko, mouku podle potřeby, špetku soli a trochu cukru.",
+      "Zvlášť ušlehejte tuhý sníh z bílků a postupně ho přidávejte do těsta.",
+      "Smažte v lívanečníku na rozpáleném oleji.",
+      "Podávejte ještě teplé, s ovocem a šlehačkou nebo namazané marmeládou či tvarohem."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/L%C3%ADvane%C4%8Dky",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/L%C3%ADvane%C4%8Dky"
+  },
+  {
+    "Id": "palacinky-s-brusinkami",
+    "CzechName": "Palačinky s brusinkami",
+    "Aliases": [ "palačinky" ],
+    "Language": "cs",
+    "Description": "Tenké palačinky plněné brusinkovým kompotem a ozdobené šlehačkou.",
+    "IngredientsRaw": "vejce|3 ks\nmléko|500 ml\npolohrubá mouka|250 g\nsůl\nolej (na smažení)\nbrusinkový kompot\nmoučkový cukr|4 lžíce\nšlehačková smetana|200 ml\nztužovač šlehačky|1 ks",
+    "Steps": [
+      "Vejce důkladně rozmíchejte, mírně osolte, rozřeďte mlékem a za stálého prošlehávání přisypte mouku. Ušlehejte hladké těstíčko.",
+      "Na teflonové pánvi s tenkou vrstvou rozehřátého oleje upečte po obou stranách tenké zlaté palačinky.",
+      "Brusinkový kompot scedte, brusinky nechte okapat a naplňte jimi upečené palačinky. Palačinky přeložte a pocukrujte.",
+      "Ze šlehačkové smetany se ztužovačem ušlehejte pevnou šlehačku a palačinky ozdobte podle vlastní fantazie."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Pala%C4%8Dinky_s_brusinkami",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Pala%C4%8Dinky_s_brusinkami"
+  },
+  {
+    "Id": "jidase",
+    "CzechName": "Jidáše",
+    "Aliases": [ "jidáš" ],
+    "Language": "cs",
+    "Description": "Tradiční velikonoční pečivo z kynutého těsta stočené do spirálek.",
+    "IngredientsRaw": "polohrubá mouka|1 kg\nmáslo|120 g\ncukr|100 g\nsůl\ndroždí|50 g\nmléko|1 dl\nžloutek\nrozinky",
+    "Steps": [
+      "Droždí s trochou cukru dejte do hrnku s vlažným mlékem (ne horkým) a odložte na teplé místo, kde kvásek vzejde.",
+      "V míse promíchejte mouku s máslem a zbytkem cukru, přidejte špetku soli. Vmíchejte vzešlý kvásek a podle chuti rozinky. Je-li těsto příliš husté, přidejte trochu mléka.",
+      "Dobře propracované těsto přikryjte hadrem a nechte hodinu až dvě na teplém místě vykynout.",
+      "Z těsta dělejte asi 2 cm tlusté, 15 až 20 cm dlouhé válečky, stáčejte je do spirálek a pokládejte na plech.",
+      "Potřete žloutkem a pečte ve vyhřáté troubě dozlatova."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Jid%C3%A1%C5%A1e",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Jid%C3%A1%C5%A1e"
+  },
+  {
+    "Id": "mazanec",
+    "CzechName": "Mazanec",
+    "Language": "cs",
+    "Description": "Velikonoční sladké pečivo z kynutého těsta s rozinkami a mandlemi, nařezané křížem.",
+    "IngredientsRaw": "polohrubá mouka|500 g\nmáslo|120 g\ncukr|120 g\nžloutky (2 až 3)\ndroždí|40 g\nsůl\nmléko|2 dl\nrozinky|50 g\nmandle|50 g\nmuškátový květ (špetka)\nvejce (na potření)",
+    "Steps": [
+      "Zadělejte kvásek.",
+      "Přimíchejte mouku, máslo, vejce a rozinky a zpracujte těsto.",
+      "Hotový mazanec potřete vejcem a křížem nařízněte, pak upečte."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Mazanec",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Mazanec"
+  },
+  {
+    "Id": "zemlicky-svate-lucie",
+    "CzechName": "Žemličky svaté Lucie",
+    "Language": "cs",
+    "Description": "Malé sladké bochánky z kynutého těsta s mandlemi, rozinkami a badyánem.",
+    "IngredientsRaw": "mléko|1/4 l\nmáslo|200 g\ncukr|200 g\nvejce|1 ks\nhladká mouka|1 kg\nmandle|200 g\nrozinky|250 g\ndroždí|50 g\nbadyán (na špičku nože)\nvejce (na potření)\nkrystalový cukr (na posypání)",
+    "Steps": [
+      "V trošce vlažného mléka rozmíchejte droždí a připravte kvásek.",
+      "Přidejte ho k mouce, dále rozpuštěné máslo, cukr, vejce, rozinky, spařené oloupané a jemně posekané mandle a badyán.",
+      "Zalijte zbytkem mléka a vypracujte vláčné těsto. Nechte vykynout.",
+      "Tvořte malé kuličky (bochánky), nůžkami nastříhejte kolem dokola okraje a nechte na plechu ještě 10 minut kynout.",
+      "Před pečením potřete vejcem a posypte krystalovým cukrem. Upečte dozlatova."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/%C5%BDemli%C4%8Dky_svat%C3%A9_Lucie",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/%C5%BDemli%C4%8Dky_svat%C3%A9_Lucie"
+  },
+  {
+    "Id": "strouhany-tvarohovy-kolac",
+    "CzechName": "Strouhaný tvarohový koláč",
+    "Language": "cs",
+    "Description": "Plechový koláč s kakaovým těstem, tvarohovou náplní a nastrouhaným těstem navrch.",
+    "IngredientsRaw": "polohrubá mouka|450 g\nprášek do pečiva|1 ks\ntuk|200 g\ncukr krupice|100 g\nkakao|3 lžíce\nvejce|4 ks\nmléko|200 ml\nmoučkový cukr|100 g\nvanilinový cukr|16 g\ntvaroh (minimálně 2 balení)\nmouka nebo škrobová moučka|3 lžíce",
+    "Steps": [
+      "Těsto z mouky, prášku do pečiva, tuku, cukru krupice, kakaa, žloutku z jednoho vejce a trochy mléka zpracujte na válu a rozdělte na poloviny. Jednu polovinu rozválejte na plech, druhou nechte ztuhnout v lednici.",
+      "Dobře promíchejte všechny ingredience náplně (moučkový a vanilinový cukr, 3 další vejce, tvaroh, 200 ml mléka, mouku nebo škrobovou moučku) kromě bílků. Z bílků našlehejte sníh a vmíchejte ho do základu náplně.",
+      "Náplň nalijte na těsto v plechu a navrch nastrouhejte ztuhlé těsto z lednice.",
+      "Pečte zvolna na 180 °C asi 20 minut."
+    ],
+    "SourceUrl": "https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Strouhan%C3%BD_tvarohov%C3%BD_kol%C3%A1%C4%8D",
+    "Attribution": "Wikikuchařka (Wikibooks) contributors, CC BY-SA (upraveno) - https://cs.wikibooks.org/wiki/Wikikucha%C5%99ka/Strouhan%C3%BD_tvarohov%C3%BD_kol%C3%A1%C4%8D"
+  }
+]

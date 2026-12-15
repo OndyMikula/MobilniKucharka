@@ -1,5 +1,6 @@
 ﻿using MobilniKucharka.Classes.Recipe;
 using MobilniKucharka.Services.API;
+using MobilniKucharka.Services.Images;
 using MobilniKucharka.Translation;
 
 namespace MobilniKucharka.Services.Recipes
@@ -7,7 +8,8 @@ namespace MobilniKucharka.Services.Recipes
     public enum ExternalRecipeSource
     {
         MealDb,
-        Spoonacular
+        Spoonacular,
+        WikiCzech
     }
 
     public class ExternalRecipeSearchResult
@@ -34,10 +36,11 @@ namespace MobilniKucharka.Services.Recipes
             cancellationToken.ThrowIfCancellationRequested();
 
             List<string> userDiets = applyDietFilter ? ParseUserDiets() : [];
+            var traditional = await SearchTraditionalAsync(rawQuery, englishQuery, userDiets);
             string cacheKey = $"{englishQuery.ToLowerInvariant()}|{string.Join(",", userDiets.OrderBy(d => d))}";
 
             var cached = await App.Database.GetCachedSearchResultsAsync(cacheKey);
-            if (cached != null) return cached;
+            if (cached != null) return [.. traditional, .. cached];
 
             var mealDbTask = SearchMealDbAsync(englishQuery, userDiets, cancellationToken);
             var spoonacularTask = SearchSpoonacularAsync(englishQuery, userDiets, cancellationToken);
@@ -52,7 +55,7 @@ namespace MobilniKucharka.Services.Recipes
 
             await App.Database.SaveSearchResultsToCacheAsync(cacheKey, combined);
 
-            return combined;
+            return [.. traditional, .. combined];
         }
 
         public static async Task<MealDbRecipe?> CompleteMealDbResultAsync(ExternalRecipeSearchResult result)
@@ -113,6 +116,36 @@ namespace MobilniKucharka.Services.Recipes
             return string.IsNullOrWhiteSpace(raw)
                 ? []
                 : [.. raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+        }
+
+        // Vestavěné recepty; diety se ověřují podle surovin, bez sítě
+        private static async Task<List<ExternalRecipeSearchResult>> SearchTraditionalAsync(string rawQuery, string englishQuery, List<string> userDiets)
+        {
+            var matches = await TraditionalRecipeStore.SearchAsync(rawQuery, englishQuery);
+            var results = new List<ExternalRecipeSearchResult>();
+
+            foreach (var b in matches)
+            {
+                bool dietOk = userDiets.All(d => d switch
+                {
+                    "Vegetarian" => DietaryAnalysisService.IsVegetarianCompatible(b.IngredientsRaw),
+                    "Vegan" => DietaryAnalysisService.IsVeganCompatible(b.IngredientsRaw),
+                    "LactoseFree" => DietaryAnalysisService.IsLactoseFreeCompatible(b.IngredientsRaw),
+                    _ => true
+                });
+                if (!dietOk) continue;
+
+                results.Add(new ExternalRecipeSearchResult
+                {
+                    Source = ExternalRecipeSource.WikiCzech,
+                    ExternalId = b.Id,
+                    Name = b.EnglishName ?? b.CzechName,
+                    NameCs = b.CzechName,
+                    ImageUrl = await ThumbnailService.GetOrCreateThumbnailAsync(await TraditionalRecipeStore.CopyImageAsync(b))
+                });
+            }
+
+            return results;
         }
 
         private static async Task<List<ExternalRecipeSearchResult>> SearchMealDbAsync(string query, List<string> userDiets, CancellationToken cancellationToken)

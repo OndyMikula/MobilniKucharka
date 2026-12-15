@@ -26,8 +26,8 @@
 		<ApplicationId>com.ondymikula.mobilnikucharka</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.7.1.6</ApplicationDisplayVersion> <!-- Co vidí user (1.7.1.6), "- beta" pro oznaceni beta verze -->
-		<ApplicationVersion>25</ApplicationVersion> <!-- +1 KDYZ CHCES VYDAT NOVOU VERZI	(25) -->
+		<ApplicationDisplayVersion>1.7.2</ApplicationDisplayVersion> <!-- Co vidí user (1.7.2), "- beta" pro oznaceni beta verze -->
+		<ApplicationVersion>26</ApplicationVersion> <!-- +1 KDYZ CHCES VYDAT NOVOU VERZI	(26) -->
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
 
@@ -46,6 +46,10 @@
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net10.0-android|AnyCPU'">
 	  <Optimize>True</Optimize>
+		<AndroidLinkTool>r8</AndroidLinkTool>
+		<AndroidCreatePackagePerAbi>false</AndroidCreatePackagePerAbi>
+		<DebugSymbols>true</DebugSymbols>
+		<DebugType>portable</DebugType>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net10.0-android|AnyCPU'">
@@ -66,6 +70,12 @@
 
 		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Content Remove="resources\raw\traditional_recipes_manual_cs.json" />
+	  <Content Remove="resources\raw\traditional_recipes_other_cs.json" />
+	  <Content Remove="resources\raw\traditional_recipes_wikibooks_cs.json" />
 	</ItemGroup>
 
 	<ItemGroup>

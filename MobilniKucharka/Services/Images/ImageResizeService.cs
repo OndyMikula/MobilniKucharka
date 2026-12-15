@@ -6,7 +6,7 @@ namespace MobilniKucharka.Services.Images
 {
     public static class ImageResizeService
     {
-        private const int DefaultMaxDimensionPx = 800;
+        private const int DefaultMaxDimensionPx = 1080;
         private const int DefaultJpegQuality = 85;
 
         public static async Task SaveResizedAsync(Stream sourceStream, string destinationPath, int maxDimensionPx = DefaultMaxDimensionPx, int jpegQuality = DefaultJpegQuality)

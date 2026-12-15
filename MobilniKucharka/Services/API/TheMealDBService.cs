@@ -153,6 +153,9 @@ namespace MobilniKucharka.Services.API
                 SourceUrl = meal.TryGetProperty("strSource", out var srcProp) ? srcProp.GetString() ?? "" : ""
             };
 
+            if (string.IsNullOrWhiteSpace(recipe.SourceUrl) && recipe.ExternalId.Length > 0)
+                recipe.SourceUrl = $"https://www.themealdb.com/meal/{recipe.ExternalId}";
+
             var rawIngredients = ExtractIngredients(meal);
             recipe.Ingredients = [.. rawIngredients.Select(i => new MealDbIngredient { Name = i.Ingredient, Measure = i.Measure })];
 

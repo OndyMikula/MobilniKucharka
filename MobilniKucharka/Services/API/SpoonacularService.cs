@@ -2,11 +2,12 @@
 using MobilniKucharka.Services.Recipes;
 using SQLite;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace MobilniKucharka.Services.API
 {
     //spoonacular - "stahovat si recepty ze Spoonacularu
-    public class SpoonacularService(string dbPath)
+    public partial class SpoonacularService(string dbPath)
     {
         private static readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
         private readonly SQLiteAsyncConnection _db = new(dbPath);
@@ -58,8 +59,8 @@ namespace MobilniKucharka.Services.API
                     Name_EN = data.GetProperty("title").GetString() ?? "",
                     Name_CS = translatedNameCs ?? string.Empty,
                     PrepTime = data.GetProperty("readyInMinutes").GetInt32(),
-                    ImageUrl = data.GetProperty("image").GetString() ?? "",
-                    SourceUrl = data.TryGetProperty("sourceUrl", out var srcProp) ? srcProp.GetString() ?? "" : "",
+                    ImageUrl = LargestImage(data.GetProperty("image").GetString() ?? ""),
+                    SourceUrl = ExtractSourceUrl(data),
 
                     Protein = ExtractNutrient(data, "Protein"),
                     Carbs = ExtractNutrient(data, "Carbohydrates"),
@@ -157,6 +158,26 @@ namespace MobilniKucharka.Services.API
             catch (Exception ex) { AppLog.WriteError(AppErrorCodes.SpoonacularJson, "Spoonacular", "extract failed", ex); }
             return 0;
         }
+
+        // Vlastní zdroj receptu, jinak jeho stránka na Spoonacularu
+        private static string ExtractSourceUrl(JsonElement root)
+        {
+            foreach (string name in new[] { "sourceUrl", "spoonacularSourceUrl" })
+            {
+                if (root.TryGetProperty(name, out var prop) && prop.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(prop.GetString()))
+                    return prop.GetString()!;
+            }
+
+            return string.Empty;
+        }
+
+        // Velikost obrázku v URL
+        [GeneratedRegex(@"-\d+x\d+(\.\w+)$")]
+        private static partial Regex ImageSizeRegex();
+
+        // Největší velikost od Spoonacularu (636x393), jen pro jejich adresy
+        private static string LargestImage(string url) =>
+            url.Contains("spoonacular.com", StringComparison.OrdinalIgnoreCase) ? ImageSizeRegex().Replace(url, "-636x393$1") : url;
 
         private static string ExtractSteps(JsonElement root)
         {

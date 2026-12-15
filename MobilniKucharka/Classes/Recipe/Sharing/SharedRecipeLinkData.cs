@@ -12,6 +12,8 @@
         public string StepsJson_EN { get; set; } = "";
         public string EquipmentJson { get; set; } = "";
         public string DietaryFlagsJson { get; set; } = "";
+        public string Attribution { get; set; } = "";
+        public string TagsJson { get; set; } = "[]";
         public double Protein { get; set; }
         public double Carbs { get; set; }
         public double Fat { get; set; }

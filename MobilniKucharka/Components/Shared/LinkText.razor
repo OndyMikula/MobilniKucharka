@@ -1,0 +1,58 @@
+﻿@namespace MobilniKucharka.Components.Shared
+@using System.Text.RegularExpressions
+
+<div class="link-text">
+    @foreach (var line in _lines)
+    {
+        <div>
+            @foreach (var part in line)
+            {
+                if (part.IsUrl)
+                {
+                    <a class="text-link" href="@part.Value" @onclick="() => OpenAsync(part.Value)" @onclick:preventDefault="true">@Readable(part.Value)</a>
+                }
+                else
+                {
+                    <span>@part.Value</span>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    private sealed record Part(string Value, bool IsUrl);
+
+    private List<List<Part>> _lines = [];
+
+    private static readonly Regex UrlRegex = new(@"https?://\S+", RegexOptions.Compiled);
+
+    protected override void OnParametersSet()
+    {
+        _lines = [.. Text.Split('\n').Select(Split)];
+    }
+
+    private static List<Part> Split(string line)
+    {
+        var parts = new List<Part>();
+        int position = 0;
+
+        foreach (Match match in UrlRegex.Matches(line))
+        {
+            string url = match.Value.TrimEnd('.', ',', ';', ')');
+
+            if (match.Index > position) parts.Add(new Part(line[position..match.Index], false));
+            parts.Add(new Part(url, true));
+            position = match.Index + url.Length;
+        }
+
+        if (position < line.Length) parts.Add(new Part(line[position..], false));
+        return parts;
+    }
+
+    private static string Readable(string url) => Uri.UnescapeDataString(url);
+
+    private static Task OpenAsync(string url) => Launcher.Default.OpenAsync(url);
+}

@@ -38,6 +38,8 @@
         public const string ShareCrypto = "MK-SHARE-CRY";
         public const string FeedbackConfig = "MK-FB-CFG";
         public const string FeedbackHttp = "MK-FB-HTTP";
+        public const string WikiHttp = "MK-WIKI-HTTP";
+        public const string WikiParse = "MK-WIKI-PARSE";
 
         // Lokální data
         public const string DbInit = "MK-DB-INIT";

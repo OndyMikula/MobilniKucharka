@@ -1,0 +1,103 @@
+[
+  {
+    "Id": "skubanky",
+    "CzechName": "Škubánky",
+    "Aliases": [ "kucmoch", "šulánky" ],
+    "Language": "cs",
+    "Description": "Tradiční české jídlo z brambor a hrubé mouky, nejčastěji podávané sladké s mákem, cukrem a máslem.",
+    "IngredientsRaw": "brambory\nhrubá mouka\nmák\ncukr\nmáslo",
+    "Steps": [
+      "Oloupané brambory uvařte a vodu slijte tak, aby trochu zůstalo u dna.",
+      "Brambory zasypte hrubou moukou a obráceným koncem vařečky ji „zašťouchejte“ několika šťouchy.",
+      "Pod pokličkou nechte na slabém ohni asi 20 minut propařit.",
+      "Hmotu vařečkou prohněťte a lžící vykrajujte bochánky, které škubnutím ruky v zápěstí pokládejte na talíř.",
+      "Podávejte posypané mákem s cukrem a polité převařeným máslem. Lze i se strouhaným sýrem a sádlem."
+    ],
+    "SourceUrl": "https://cs.wikipedia.org/wiki/%C5%A0kub%C3%A1nky",
+    "Attribution": "Wikipedie contributors, CC BY-SA (upraveno) - https://cs.wikipedia.org/wiki/%C5%A0kub%C3%A1nky"
+  },
+  {
+    "Id": "zemlovka",
+    "CzechName": "Žemlovka",
+    "Aliases": [ "zemlbába", "semlbába" ],
+    "Language": "cs",
+    "Description": "Sladký nákyp z bílého pečiva namočeného v mléce a jablek, tradiční součást české kuchyně.",
+    "IngredientsRaw": "bílé pečivo (rohlíky nebo veka)\nmléko\ncukr\nvanilkový cukr\nvejce (volitelně)\nmáslo (na vymazání)\njablka\nmletá skořice\nrozinky (volitelně)",
+    "Steps": [
+      "Bílé pečivo nakrájejte a namočte do mléka s cukrem, vanilkovým cukrem a případně vejci.",
+      "Pekáč vymažte máslem.",
+      "Do pekáče střídavě vrstvěte namočené pečivo a nastrouhaná nebo nakrájená jablka. Poslední vrstvou má být pečivo.",
+      "Jablka posypte cukrem, vanilkovým cukrem, mletou skořicí a případně rozinkami.",
+      "Pečte, dokud se nevytvoří zlatavá kůrka. Podávejte teplou, nebo i studenou."
+    ],
+    "SourceUrl": "https://cs.wikipedia.org/wiki/%C5%BDemlovka",
+    "Attribution": "Wikipedie contributors, CC BY-SA (upraveno) - https://cs.wikipedia.org/wiki/%C5%BDemlovka"
+  },
+  {
+    "Id": "bramborak",
+    "CzechName": "Bramborák",
+    "Aliases": [ "cmunda", "bramborka" ],
+    "Language": "cs",
+    "Description": "Smažené placky z jemně nastrouhaných syrových brambor, mouky, vajec a česneku, kořeněné majoránkou.",
+    "IngredientsRaw": "syrové brambory\nmouka\nvejce\nčesnek\nsůl\nmajoránka\nmléko (volitelně)\nkmín (volitelně)\npepř (volitelně)\ncibule (volitelně)\ntuk na smažení",
+    "Steps": [
+      "Syrové brambory jemně nastrouhejte.",
+      "Smíchejte je s moukou, vejci, česnekem, solí a majoránkou. Podle chuti přidejte mléko, kmín, pepř nebo nakrájenou cibuli.",
+      "Tenké vrstvy těsta smažte na tuku.",
+      "Jezte teplé: samostatně, se škvarky, se zelím a uzeným masem, nebo jako přílohu k masu a omáčce."
+    ],
+    "SourceUrl": "https://cs.wikipedia.org/wiki/Brambor%C3%A1k",
+    "Attribution": "Wikipedie contributors, CC BY-SA (upraveno) - https://cs.wikipedia.org/wiki/Brambor%C3%A1k"
+  },
+  {
+    "Id": "smazeny-syr",
+    "CzechName": "Smažený sýr",
+    "Aliases": [ "smažák" ],
+    "Language": "cs",
+    "Description": "Plátek sýra obalený jako řízek v trojobalu a smažený. Podává se s hranolky nebo bramborami a tatarskou omáčkou.",
+    "IngredientsRaw": "plátek sýra\nhladká mouka\nvejce\nstrouhanka\ntuk na smažení",
+    "Steps": [
+      "Plátek sýra obalte jako řízek: nejdřív v hladké mouce, pak v vidličkou mírně našlehaném vejci a nakonec ve strouhance.",
+      "Sýr při smažení měkne a taje, proto obalování zopakujte dvakrát až třikrát. Obal bude pevnější a sýr nevyteče.",
+      "Smažte na pánvi nebo ve fritovacím hrnci.",
+      "Podávejte hned po usmažení, obvykle s hranolky, bramborovou kaší nebo vařenými bramborami a s tatarskou omáčkou či majonézou."
+    ],
+    "SourceUrl": "https://cs.wikipedia.org/wiki/Sma%C5%BEen%C3%BD_s%C3%BDr",
+    "Attribution": "Wikipedie contributors, CC BY-SA (upraveno) - https://cs.wikipedia.org/wiki/Sma%C5%BEen%C3%BD_s%C3%BDr"
+  },
+  {
+    "Id": "bramborovy-salat",
+    "CzechName": "Bramborový salát",
+    "Language": "cs",
+    "Description": "Studený salát z vařených brambor, kyselých okurek, vajec a zeleniny s majonézou. Tradiční příloha ke kaprovi a řízku.",
+    "IngredientsRaw": "brambory\nkyselé okurky\nvejce natvrdo\nmrkev\npetržel\nceler\ncibule\nmajonéza\nsůl\npepř\nzelený hrášek (volitelně)",
+    "Steps": [
+      "Uvařte brambory a vejce natvrdo.",
+      "Brambory a ostatní suroviny nakrájejte nadrobno, nebo je přes speciální sítko promačkejte na kostičky.",
+      "Vše promíchejte s majonézou, domácí nebo kupovanou.",
+      "Osolte, opepřete nebo přidejte jiné koření.",
+      "Podávejte za studena, obvykle s kaprem, řízkem nebo vinnou klobásou."
+    ],
+    "SourceUrl": "https://cs.wikipedia.org/wiki/Bramborov%C3%BD_sal%C3%A1t",
+    "Attribution": "Wikipedie contributors, CC BY-SA (upraveno) - https://cs.wikipedia.org/wiki/Bramborov%C3%BD_sal%C3%A1t"
+  },
+  {
+    "Id": "bublanina",
+    "CzechName": "Hrnčeková bublanina s broskvemi",
+    "Aliases": [ "bublanina" ],
+    "Language": "cs",
+    "Description": "Jednoduchá třená buchta z hrnčekového těsta, ve které je ovoce rozloženo po povrchu.",
+    "IngredientsRaw": "polohrubá mouka|2 hrnky\nkrystalový cukr|1 hrnek\nmléko|1 hrnek\nolej|0.5 hrnku\nprášek do pečiva|1 ks\nvanilkový cukr|1 ks\nvanilková pasta|1 lžička\nvejce|2 ks\nbroskve\nmáslo (na vymazání)\nmoučkový cukr (na posypání)",
+    "Steps": [
+      "Troubu předehřejte na 180 °C. Plech vymažte máslem a vysypte moukou.",
+      "Vejce vyšlehejte s cukrem a vanilkovým cukrem do pěny.",
+      "Přidejte vanilkovou pastu a za stálého šlehání postupně přilévejte mléko a olej.",
+      "Přisypte mouku smíchanou s práškem do pečiva a vyšlehejte do hladka.",
+      "Těsto nalijte na připravený plech a po povrchu rozložte nakrájené broskve. Místo nich jde použít třešně, jahody, maliny nebo hrušky.",
+      "Pečte asi 30 minut, až špejle zapíchnutá do středu vyjde čistá.",
+      "Vychladlou bublaninu posypte moučkovým cukrem."
+    ],
+    "SourceUrl": "https://bublanina.sk/broskynova-bublanina/",
+    "Attribution": "Postup přepsán vlastními slovy podle: https://bublanina.sk/broskynova-bublanina/"
+  }
+]

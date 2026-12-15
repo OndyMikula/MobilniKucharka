@@ -1,15 +1,14 @@
 ﻿namespace MobilniKucharka.Services.Images
 {
-    // Malý náhled pro RecipeCard v seznamu - oddělený od plného 800px obrázku detailu receptu
-    // (ImageResizeService). Karta v seznamu nikdy nepotřebuje víc než pár desítek px výšky, takže
-    // base64 kódování plného obrázku pro každou kartu zbytečně zpomaluje seznam při stovkách
-    // receptů. Náhled se vygeneruje jednou a uloží do CacheDirectory (OS ho smí kdykoliv smazat,
-    // znovu se dopočítá ze zdroje - klíč souboru obsahuje čas poslední změny zdroje).
+    // Náhled karty v seznamu, velikost podle hustoty displeje
     public static class ThumbnailService
     {
-        private const int MaxDimensionPx = 160;
-        private const int JpegQuality = 70;
+        private const int CardAreaDp = 180;
+        private const int JpegQuality = 80;
         private const string ThumbnailSubfolder = "thumbnails";
+
+        private static int TargetPx() =>
+            (int)Math.Ceiling(CardAreaDp * Math.Max(1.0, DeviceDisplay.Current.MainDisplayInfo.Density));
 
         public static async Task<string> GetOrCreateThumbnailAsync(string sourceImagePath)
         {
@@ -19,8 +18,9 @@
             string thumbDir = Path.Combine(FileSystem.CacheDirectory, ThumbnailSubfolder);
             Directory.CreateDirectory(thumbDir);
 
+            int targetPx = TargetPx();
             var sourceInfo = new FileInfo(sourceImagePath);
-            string cacheKey = $"{Path.GetFileNameWithoutExtension(sourceImagePath)}_{sourceInfo.LastWriteTimeUtc.Ticks}.jpg";
+            string cacheKey = $"{Path.GetFileNameWithoutExtension(sourceImagePath)}_{sourceInfo.LastWriteTimeUtc.Ticks}_{targetPx}.jpg";
             string thumbPath = Path.Combine(thumbDir, cacheKey);
 
             if (File.Exists(thumbPath))
@@ -29,7 +29,7 @@
             try
             {
                 using var sourceStream = File.OpenRead(sourceImagePath);
-                await ImageResizeService.SaveResizedAsync(sourceStream, thumbPath, MaxDimensionPx, JpegQuality);
+                await ImageResizeService.SaveResizedAsync(sourceStream, thumbPath, targetPx, JpegQuality);
                 return thumbPath;
             }
             catch (Exception ex)

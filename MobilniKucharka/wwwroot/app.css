@@ -2229,3 +2229,90 @@ html.has-dev-strip {
 .dev-full .lvl-warn {
     color: var(--color-text-muted);
 }
+
+/* Tip pod postupem */
+.tip-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 18px 12px 12px;
+    border: 1px solid rgba(255, 152, 0, 0.45);
+    border-radius: var(--radius-md);
+    background-color: rgba(255, 152, 0, 0.12);
+}
+
+.tip-icon {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tip-text {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--color-text);
+}
+
+.tip-source {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--color-text-muted);
+}
+
+/* Odkazy a zdroj */
+.link-text {
+    max-width: 100%;
+    text-align: center;
+    font-size: 12px;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.text-link {
+    color: var(--color-primary);
+    text-decoration: underline;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+}
+
+.source-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+    .source-block > .text-link {
+        font-size: 13px;
+    }
+
+.source-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.recipe-detail-page {
+    overflow-x: hidden;
+}
+
+.tip-heading {
+    margin: 6px 0 0 0;
+    font-size: 16px;
+    font-weight: bold;
+}
