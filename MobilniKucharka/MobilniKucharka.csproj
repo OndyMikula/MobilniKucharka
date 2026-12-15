@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
 	<PropertyGroup>
-		<TargetFrameworks>net10.0-android</TargetFrameworks>
+		<TargetFrameworks>net11.0-android</TargetFrameworks>
 		<!-- Uncomment to also build the tizen app. You will need to install tizen by following this: https://github.com/Samsung/Tizen.NET -->
 		<!-- <TargetFrameworks>$(TargetFrameworks);net9.0-tizen</TargetFrameworks> -->
 
@@ -27,7 +27,7 @@
 
 		<!-- Versions -->
 		<ApplicationDisplayVersion>1.7.2</ApplicationDisplayVersion> <!-- Co vidí user (1.7.2), "- beta" pro oznaceni beta verze -->
-		<ApplicationVersion>26</ApplicationVersion> <!-- +1 KDYZ CHCES VYDAT NOVOU VERZI	(26) -->
+		<ApplicationVersion>27</ApplicationVersion> <!-- +1 KDYZ CHCES VYDAT NOVOU VERZI	(27) -->
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
 
@@ -86,11 +86,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="CommunityToolkit.Maui" Version="15.0.1" />
-		<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.100" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.11" />
+		<PackageReference Include="CommunityToolkit.Maui" Version="18.0.0" />
+		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
 		<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="10.0.90" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="11.0.20" />
 	</ItemGroup>
 
 	<ItemGroup>
