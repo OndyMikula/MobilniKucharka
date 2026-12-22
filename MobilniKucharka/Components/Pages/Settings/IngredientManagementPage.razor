@@ -376,7 +376,6 @@
                 Scrollable = true,
                 Items = [.. selected.Select(p => new ActionMenuItem
                 {
-                    Icon = "🥕",
                     Label = p.Name_CS,
                     OnClick = EventCallback.Factory.Create(this, () => MergeIntoAsync(p.Id, selected))
                 })]

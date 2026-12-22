@@ -608,7 +608,6 @@
                 Scrollable = true,
                 Items = [.. sortedProducts.Select(p => new ActionMenuItem
                 {
-                    Icon = "🥕",
                     Label = DisplayName(p),
                     OnClick = EventCallback.Factory.Create(this, () => LinkToProductAsync(ingredient, p.Id))
                 })]

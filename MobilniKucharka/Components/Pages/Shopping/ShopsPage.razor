@@ -1,0 +1,92 @@
+﻿@page "/shops"
+@namespace MobilniKucharka.Components.Pages.Shopping
+@using MobilniKucharka.Services.Shops
+@inject NavigationManager NavigationManager
+
+<div class="create-recipe-page">
+    <div class="create-recipe-header">
+        <button type="button" class="icon-btn" @onclick="OnBackClicked">←</button>
+        <h1 class="hub-title" style="font-size:20px; flex:1;">@Tr("Obchody")</h1>
+        @if (FlyerProviders.Current.IsAvailable)
+        {
+            <button type="button" class="icon-btn" title="@Tr("Hledat v letácích")" @onclick='() => NavigationManager.NavigateTo("/shops/search")'>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="10" cy="10" r="6.5" /><path d="M14.8 14.8 21 21" />
+                </svg>
+            </button>
+        }
+        <button type="button" class="icon-btn" title="@Tr("Vybrat obchody")" @onclick="OpenPicker">⚙️</button>
+    </div>
+
+    <div class="create-recipe-body">
+        @if (_enabled.Count == 0)
+        {
+            <div class="empty-state">
+                <span class="empty-icon">🏪</span>
+                <p>@Tr("Zatím nemáš vybraný žádný obchod.")</p>
+            </div>
+        }
+        else
+        {
+            <div class="shop-grid">
+                @foreach (var shop in _enabled)
+                {
+                    <button type="button" class="shop-card selected" style="--shop-color:@shop.Color" @onclick="() => OpenFlyerAsync(shop)">
+                        <span class="shop-card-name">@shop.Name</span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@if (_showPicker)
+{
+    <div class="modal-overlay" @onclick="ClosePicker">
+        <div class="modal-card modal-large" @onclick:stopPropagation="true">
+            <h2 class="modal-title">@Tr("Vybrat obchody")</h2>
+            <div class="modal-content-scroll">
+                <ShopCardGrid Selected="_selected" OnToggle="ToggleShop" />
+            </div>
+            <button type="button" class="btn-action btn-primary modal-action-btn" @onclick="ClosePicker">@Tr("Hotovo")</button>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Shop> _enabled = [];
+    private HashSet<string> _selected = [];
+    private bool _showPicker;
+
+    private static string Tr(string csText) => UiTranslator.Tr(csText);
+
+    protected override void OnInitialized() => Reload();
+
+    private void Reload()
+    {
+        _selected = ShopCatalog.GetEnabledIds();
+        _enabled = ShopCatalog.GetEnabled();
+    }
+
+    private void OpenPicker() => _showPicker = true;
+
+    private void ClosePicker()
+    {
+        _showPicker = false;
+        Reload();
+    }
+
+    private void ToggleShop(string id)
+    {
+        if (!_selected.Add(id)) _selected.Remove(id);
+        ShopCatalog.SetEnabledIds(_selected);
+    }
+
+    private static async Task OpenFlyerAsync(Shop shop)
+    {
+        var nav = Application.Current?.Windows.FirstOrDefault()?.Page?.Navigation;
+        if (nav != null) await nav.PushAsync(new FlyerPage(shop));
+    }
+
+    private void OnBackClicked() => NavigationManager.NavigateTo("/shopping-list");
+}

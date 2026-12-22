@@ -21,6 +21,11 @@ namespace MobilniKucharka.Classes.Recipe
 
         public string ImageUrl { get; set; } = string.Empty;
 
+        // Celá fotka (zdroj ořezu), výřez "x;y;w;h" a původní obrázek pro návrat
+        public string ImageSourcePath { get; set; } = string.Empty;
+        public string ImageCrop { get; set; } = string.Empty;
+        public string OriginalImageUrl { get; set; } = string.Empty;
+
         //User actions
         public double ManualCost { get; set; }
         public double Rating { get; set; } = 0.0; // Podpora pro půlhvězdičky (např. 3.5)

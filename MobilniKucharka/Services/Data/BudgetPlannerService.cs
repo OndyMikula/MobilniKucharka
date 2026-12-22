@@ -840,7 +840,7 @@ namespace MobilniKucharka.Services.Data
         // takže se nikdy nesmí přejmenovat. Obrázek/popis u nich ale klidně editovatelné jsou.
         public static readonly string[] ProtectedBookmarkNames = ["Oblíbené", "Vytvořené recepty", "Vyhledané recepty", "Koncepty"];
 
-        public async Task InsertNewCategoryAsync(string category, string imagePath, string description = "")
+        public async Task InsertNewCategoryAsync(string category, string imagePath, string description = "", string imageSource = "", string imageCrop = "")
         {
             await EnsureInitializedAsync();
 
@@ -850,9 +850,15 @@ namespace MobilniKucharka.Services.Data
             var bookmark = new Bookmark { Name = category, Description = description?.Trim() ?? string.Empty };
 
             if (!string.IsNullOrWhiteSpace(imagePath) && File.Exists(imagePath))
+            {
                 bookmark.BackgroundImage = imagePath;
+                bookmark.BackgroundImageSource = imageSource;
+                bookmark.BackgroundImageCrop = imageCrop;
+            }
             else
+            {
                 bookmark.BackgroundColor = "#2196F3";
+            }
 
             await _db.InsertAsync(bookmark);
         }
@@ -871,7 +877,15 @@ namespace MobilniKucharka.Services.Data
         // u nechráněné záložky změní, přepíšou se i všechny navázané RecipeBookmark záznamy, aby recepty
         // v ní zůstaly zachované pod novým názvem. Kolize s existujícím názvem přejmenování potichu zruší,
         // ať se dvě různé záložky nesloučí pod jeden název.
-        public async Task UpdateBookmarkAsync(string originalName, string newName, string? imagePath, bool removeImage, string description)
+        private static readonly Dictionary<string, string> ProtectedBookmarkColors = new()
+        {
+            ["Oblíbené"] = "#FFE0E0",
+            ["Vytvořené recepty"] = "#E3F2FD",
+            ["Vyhledané recepty"] = "#E8F5E9",
+            ["Koncepty"] = "#F5F5F5"
+        };
+
+        public async Task UpdateBookmarkAsync(string originalName, string newName, string? imagePath, bool removeImage, string description, string imageSource = "", string imageCrop = "")
         {
             await EnsureInitializedAsync();
 
@@ -900,11 +914,17 @@ namespace MobilniKucharka.Services.Data
             if (removeImage)
             {
                 bookmark.BackgroundImage = string.Empty;
-                bookmark.BackgroundColor = "#2196F3";
+                bookmark.BackgroundImageSource = string.Empty;
+                bookmark.BackgroundImageCrop = string.Empty;
+
+                // Výchozí záložky se vrací na svou barvu a emoji
+                bookmark.BackgroundColor = ProtectedBookmarkColors.TryGetValue(originalName, out var original) ? original : "#2196F3";
             }
             else if (!string.IsNullOrWhiteSpace(imagePath) && File.Exists(imagePath))
             {
                 bookmark.BackgroundImage = imagePath;
+                bookmark.BackgroundImageSource = imageSource;
+                bookmark.BackgroundImageCrop = imageCrop;
             }
 
             bookmark.Description = description?.Trim() ?? string.Empty;
@@ -1169,6 +1189,9 @@ namespace MobilniKucharka.Services.Data
             RecipeListCache.Invalidate();
             return recipe.Id;
         }
+
+        // Zavře sdílené spojení k souboru DB (před jeho přepsáním zálohou)
+        public Task CloseAsync() => _db.CloseAsync();
 
         public async Task ResetDatabaseAsync()
         {

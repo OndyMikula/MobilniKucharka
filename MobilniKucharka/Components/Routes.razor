@@ -1,9 +1,11 @@
 @namespace MobilniKucharka.Components
+@using MobilniKucharka.Components.Pages.Bookmarks
+@using MobilniKucharka.Components.Pages.Recipes
+@using MobilniKucharka.Components.Pages.Shopping
 
 <Router AppAssembly="@typeof(MauiProgram).Assembly">
     <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
-        <FocusOnNavigate RouteData="@routeData" Selector="h1,h2" />
+        <RouteView RouteData="@ForLayout(routeData)" DefaultLayout="@typeof(MainLayout)" />
     </Found>
     <NotFound>
         <LayoutView Layout="@typeof(MainLayout)">
@@ -16,5 +18,11 @@
 </Router>
 
 @code {
+    private static readonly Type[] TabPages = [typeof(RecipesPage), typeof(SearchPage), typeof(ShoppingListPage), typeof(BookmarksPage)];
+
     private static string Tr(string csText) => UiTranslator.Tr(csText);
+
+    // Záložky žijí v MainLayout, router jim dá prázdnou stránku
+    private static RouteData ForLayout(RouteData data) =>
+        TabPages.Contains(data.PageType) ? new RouteData(typeof(TabPlaceholder), data.RouteValues) : data;
 }

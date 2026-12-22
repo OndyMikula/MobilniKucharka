@@ -13,6 +13,8 @@ namespace MobilniKucharka.Classes.UserData.Bookmark
         // Buď barva v HEX formátu (např. #2196F3), nebo cesta k obrázku na pozadí
         public string BackgroundColor { get; set; } = "#2196F3";
         public string BackgroundImage { get; set; } = string.Empty;
+        public string BackgroundImageSource { get; set; } = string.Empty;
+        public string BackgroundImageCrop { get; set; } = string.Empty;
         public string Icon { get; set; } = "📁";
 
         public bool UseImageAsBackground => !string.IsNullOrEmpty(BackgroundImage);

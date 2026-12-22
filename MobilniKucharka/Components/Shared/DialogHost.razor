@@ -2,10 +2,11 @@
 @implements IDialogHost
 @implements IDisposable
 @inject IDialogService DialogService
+@inject IJSRuntime JSRuntime
 
 @if (_current != null)
 {
-    <div class="modal-overlay dialog-overlay" @onclick="OnOverlayClicked">
+    <div class="modal-overlay dialog-overlay @(_current.Kind == DialogKind.Crop ? "crop-overlay" : "")" @onclick="OnOverlayClicked">
         @if (_current.Kind == DialogKind.ActionSheet)
         {
             <div class="action-menu-card" @onclick:stopPropagation="true">
@@ -26,6 +27,35 @@
                     </div>
                 }
                 <button type="button" class="action-menu-cancel" @onclick="OnCancelClicked">@_current.Cancel</button>
+            </div>
+        }
+        else if (_current.Kind == DialogKind.Crop)
+        {
+            <div class="crop-dialog" @onclick:stopPropagation="true">
+                <div class="crop-top">
+                    <div class="crop-title">@UiTranslator.Tr("Ořízni obrázek")</div>
+                    @if (_current.CanRevert)
+                    {
+                        <button type="button" class="crop-revert" @onclick="OnCropRevert">@UiTranslator.Tr("Vrátit původní")</button>
+                    }
+                </div>
+                <div class="crop-hint">@(_current.GuideAspect > 0 ? UiTranslator.Tr("Přetáhni výřez, rohy mění velikost. Čárkovaná část je vidět v seznamu receptů.") : UiTranslator.Tr("Přetáhni výřez, rohy mění velikost."))</div>
+
+                <div class="crop-stage" @ref="_cropStage">
+                    <img class="crop-img" @ref="_cropImg" src="@_cropSrc" alt="" draggable="false" />
+                    <div class="crop-box" @ref="_cropBox">
+                        <div class="crop-guide"></div>
+                        <span class="crop-handle tl" data-h="tl"></span>
+                        <span class="crop-handle tr" data-h="tr"></span>
+                        <span class="crop-handle bl" data-h="bl"></span>
+                        <span class="crop-handle br" data-h="br"></span>
+                    </div>
+                </div>
+
+                <div class="crop-actions">
+                    <button type="button" class="btn-action btn-danger" style="height:55px;" @onclick="OnCancelClicked">@UiTranslator.Tr("Zrušit")</button>
+                    <button type="button" class="btn-action btn-success" style="height:55px;" @onclick="OnCropSaveAsync">@UiTranslator.Tr("Uložit")</button>
+                </div>
             </div>
         }
         else
@@ -120,6 +150,9 @@
     private string _selectedUnit = string.Empty;
     private ElementReference _inputRef;
     private bool _needsFocus;
+    private ElementReference _cropStage, _cropImg, _cropBox;
+    private string _cropSrc = string.Empty;
+    private bool _needsCropInit;
 
     protected override void OnInitialized()
     {
@@ -142,6 +175,8 @@
                 _secondValue = request.SecondInitialValue;
                 _selectedUnit = !string.IsNullOrEmpty(request.InitialUnit) ? request.InitialUnit : (request.Units.Count > 0 ? request.Units[0] : string.Empty);
                 _needsFocus = request.Kind is DialogKind.Prompt or DialogKind.Amount;
+                _needsCropInit = request.Kind == DialogKind.Crop;
+                _cropSrc = _needsCropInit ? ImageHelper.ResolveImageSrc(request.ImagePath) : string.Empty;
                 StateHasChanged();
             });
 
@@ -168,6 +203,20 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_needsCropInit && _current != null)
+        {
+            _needsCropInit = false;
+
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("mkCrop.start", _cropStage, _cropImg, _cropBox, _current.Aspect, _current.GuideAspect, _current.InitialCrop);
+            }
+            catch (Exception ex)
+            {
+                AppLog.WriteWarn(AppErrorCodes.UiJs, "DialogHost", $"mkCrop.start failed: {ex.GetType().Name}");
+            }
+        }
+
         if (!_needsFocus) return;
         _needsFocus = false;
 
@@ -180,6 +229,27 @@
             AppLog.WriteWarn(AppErrorCodes.UiJs, "DialogHost", $"input focus failed: {ex.GetType().Name}");
         }
     }
+
+    private async Task OnCropSaveAsync()
+    {
+        try
+        {
+            var r = await JSRuntime.InvokeAsync<double[]>("mkCrop.getRect");
+            if (r.Length == 4)
+            {
+                _tcs?.TrySetResult(new DialogResponse { Accepted = true, CropX = r[0], CropY = r[1], CropW = r[2], CropH = r[3] });
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "DialogHost", $"mkCrop.getRect failed: {ex.GetType().Name}");
+        }
+
+        _tcs?.TrySetResult(new DialogResponse { Accepted = false });
+    }
+
+    private void OnCropRevert() => _tcs?.TrySetResult(new DialogResponse { Accepted = true, Reverted = true });
 
     private void OpenUnitPicker()
     {

@@ -12,15 +12,6 @@
         <button type="button" class="icon-btn" title="@Tr("Nastavení")" @onclick="OpenSettings">⚙️</button>
     </div>
 
-    <!-- Settings Summary Banner -->
-    <div class="settings-banner">
-        <div class="settings-banner-info">
-            <span class="settings-banner-title">@Tr("Tvoje nastavení:")</span>
-            <span class="settings-banner-desc">@SettingsSummaryText</span>
-        </div>
-        <button type="button" class="btn-sm-trans" @onclick="OpenOnboarding">@Tr("Změnit")</button>
-    </div>
-
     <!-- Local Search Bar -->
     <div class="search-bar-row">
         <input type="text"
@@ -108,7 +99,6 @@
     private string _searchText = string.Empty;
     private bool _filterByPreferences = true;
     private bool _isDeveloperMode = false;
-    private string SettingsSummaryText = string.Empty;
     private static bool _startupTasksStarted;
 
     private static string Tr(string csText) => UiTranslator.Tr(csText);
@@ -125,6 +115,7 @@
         _filterByPreferences = RecipeListCache.CachedFilterByPreferences;
 
         BlazorShellPage.ShellAppeared += OnShellAppeared;
+        TabEvents.Activated += OnTabActivated;
         await LoadPageDataAsync();
         CheckPendingImport();
 
@@ -137,6 +128,7 @@
             _ = RunRecipeLanguageFixAsync();
             _ = App.Database.EnsureRequiredEquipmentMigrationAsync();
             _ = Task.Run(() => App.Database.EnsureNutritionRecalcMigrationAsync());
+            _ = Task.Run(() => App.Database.CheckFavouriteOffersAsync());
         }
     }
 
@@ -201,7 +193,6 @@
     private async Task LoadPageDataAsync(bool forceReload = false)
     {
         _isDeveloperMode = Preferences.Default.Get("IsDeveloperMode", false);
-        UpdateSummaryText();
 
         string trimmed = _searchText?.Trim() ?? string.Empty;
         string key = trimmed.Length == 0 ? string.Empty : $"{trimmed}|{_filterByPreferences}";
@@ -226,14 +217,6 @@
         }
 
         _isLoading = false;
-    }
-
-    private void UpdateSummaryText()
-    {
-        int people = Preferences.Default.Get("PeopleCount", 2);
-        double budget = Preferences.Default.Get("WeeklyBudget", 2000.0);
-        string template = Tr("{0} osoby | Rozpočet: {1} Kč/týden");
-        SettingsSummaryText = string.Format(template, people, budget);
     }
 
     private async Task OnSearchChanged()
@@ -293,11 +276,6 @@
     private void OpenSettings()
     {
         NavigationManager.NavigateTo("/settings");
-    }
-
-    private void OpenOnboarding()
-    {
-        NavigationManager.NavigateTo("/onboarding");
     }
 
     private void OpenCreateRecipe()
@@ -471,9 +449,15 @@
         await Share.Default.RequestAsync(new ShareFileRequest { Title = "traditional_images_cs.zip", File = new ShareFile(zipPath) });
     }
 
+    private void OnTabActivated(AppTab tab)
+    {
+        if (tab == AppTab.Recipes) OnShellAppeared();
+    }
+
     public void Dispose()
     {
         BlazorShellPage.ShellAppeared -= OnShellAppeared;
+        TabEvents.Activated -= OnTabActivated;
     }
 
     private void GoToSearch()

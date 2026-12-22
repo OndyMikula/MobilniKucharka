@@ -6,12 +6,23 @@
 
 <div class="onboarding-body">
 
-    @if (_showWizardChrome)
-    {
-        <div class="progress-bar-track">
-            <div class="progress-bar-fill" style="width:@(_progress * 100)%; background-color:#4CAF50;"></div>
-        </div>
-    }
+    <div class="steps-bar" role="progressbar" aria-valuemin="1" aria-valuemax="@_steps.Count" aria-valuenow="@(_currentStepIndex + 1)">
+        @for (int i = 0; i < _steps.Count; i++)
+        {
+            <span class="steps-dot @(i < _currentStepIndex ? "done" : i == _currentStepIndex ? "current" : "")">
+                @if (i < _currentStepIndex)
+                {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                }
+            </span>
+            @if (i < _steps.Count - 1)
+            {
+                <span class="steps-line @(i < _currentStepIndex ? "done" : "")"></span>
+            }
+        }
+    </div>
 
     <div class="onboarding-step-header">
         <h1 class="onboarding-step-title">@_stepTitle</h1>
@@ -66,6 +77,10 @@
                 <label class="checkbox-row"><input type="checkbox" @bind="_hasKettle" /><span>@Tr("Rychlovarná konvice")</span></label>
                 <label class="checkbox-row"><input type="checkbox" @bind="_hasMicrowave" /><span>@Tr("Mikrovlnná trouba")</span></label>
                 break;
+
+            case Step.Shops:
+                <ShopCardGrid Selected="_enabledShops" OnToggle="ToggleShop" />
+                break;
         }
     </div>
 
@@ -101,7 +116,7 @@
 }
 
 @code {
-    private enum Step { Language, Backup, Budget, Diets, Appliances }
+    private enum Step { Language, Backup, Budget, Diets, Appliances, Shops }
 
     private List<Step> _steps = [];
     private int _currentStepIndex;
@@ -112,6 +127,7 @@
     private double _weeklyBudget = 2000;
     private bool _isVegetarian, _isVegan, _isLactoseFree;
     private bool _hasOven = true, _hasStove = true, _hasKettle = true, _hasMicrowave = true;
+    private HashSet<string> _enabledShops = [];
 
     private bool _showBackupOverlay;
     private string _backupProgressLabel = string.Empty;
@@ -124,8 +140,7 @@
 
     private static string Tr(string csText) => UiTranslator.Tr(csText);
 
-    private bool _showWizardChrome => _currentStep is Step.Budget or Step.Diets or Step.Appliances;
-    private double _progress => _showWizardChrome ? (double)(_currentStepIndex + 1) / _steps.Count : 0;
+    private bool _showWizardChrome => _currentStep is Step.Budget or Step.Diets or Step.Appliances or Step.Shops;
 
     private string _stepTitle = string.Empty;
     private string _stepDescription = string.Empty;
@@ -135,11 +150,12 @@
         _isFirstLaunch = !Preferences.Default.Get("IsOnboardingComplete", false);
 
         _steps = _isFirstLaunch
-            ? [Step.Language, Step.Backup, Step.Budget, Step.Diets, Step.Appliances]
-            : [Step.Budget, Step.Diets, Step.Appliances];
+            ? [Step.Language, Step.Backup, Step.Budget, Step.Diets, Step.Appliances, Step.Shops]
+            : [Step.Budget, Step.Diets, Step.Appliances, Step.Shops];
 
         _weeklyBudget = Preferences.Default.Get("WeeklyBudget", 2000.0);
         _peopleCount = Preferences.Default.Get("PeopleCount", 2);
+        _enabledShops = ShopCatalog.GetEnabledIds();
 
         UpdateStepText();
     }
@@ -167,6 +183,10 @@
             case Step.Appliances:
                 _stepTitle = Tr("Co máš v kuchyni?");
                 _stepDescription = Tr("Nebudeme ti navrhovat pečení v troubě, pokud máš jen mikrovlnku.");
+                break;
+            case Step.Shops:
+                _stepTitle = Tr("Obchody");
+                _stepDescription = Tr("Vyber obchody, ve kterých nakupuješ. Ostatní ti nebudeme doporučovat.");
                 break;
         }
     }
@@ -265,6 +285,11 @@
         }
     }
 
+    private void ToggleShop(string id)
+    {
+        if (!_enabledShops.Add(id)) _enabledShops.Remove(id);
+    }
+
     private void AdvanceStep()
     {
         _currentStepIndex++;
@@ -288,6 +313,7 @@
         Preferences.Default.Set("WeeklyBudget", _weeklyBudget);
         Preferences.Default.Set("UserDiets", string.Join(",", diets));
         Preferences.Default.Set("UserAppliances", string.Join(",", appliances));
+        ShopCatalog.SetEnabledIds(_enabledShops);
     }
 
     private static void CompleteOnboardingAndEnterApp()

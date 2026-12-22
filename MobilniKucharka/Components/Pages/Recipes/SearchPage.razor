@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject IDialogService DialogService
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
 
 @using MobilniKucharka.Services
 
@@ -83,9 +84,12 @@
     {
         <div class="modal-overlay">
             <div class="modal-card loading-modal">
-                <div class="spinner"></div>
-                <p class="loading-text">@Tr("Hledám recepty...")</p>
-                <button type="button" class="btn-cancel" @onclick="OnCancelSearch">@Tr("Zrušit")</button>
+                <p class="loading-text">@Tr(_progressLabel)</p>
+                <div class="progress-bar-track">
+                    <div class="progress-bar-fill" style="width:@(ShownPercent)%;"></div>
+                </div>
+                <span style="font-size:12px; color:var(--color-text-muted);">@ShownPercent %</span>
+                <button type="button" class="btn-action btn-cancel" style="width:100%;" @onclick="OnCancelSearch">@Tr("Zrušit")</button>
             </div>
         </div>
     }
@@ -102,6 +106,13 @@
     private bool _hasSearched = false;
     private CancellationTokenSource? _searchCts;
     private bool _isManualCancel = false;
+
+    private string _progressLabel = "Hledám recepty...";
+    private double _stageTarget;
+    private double _shown;
+    private CancellationTokenSource? _tickerCts;
+
+    private int ShownPercent => (int)Math.Round(_shown * 100);
 
     private static string Tr(string csText) => UiTranslator.Tr(csText);
 
@@ -137,14 +148,27 @@
         await App.Database.DeleteSearchTempRecipesAsync();
 
         _results = null;
+        _progressLabel = "Hledám recepty...";
+        _stageTarget = 0;
+        _shown = 0;
         _isLoading = true;
         _hasSearched = true;
+
+        var progress = new Progress<(double Value, string Label)>(p =>
+        {
+            _stageTarget = p.Value;
+            _progressLabel = p.Label;
+        });
+
+        _tickerCts?.Dispose();
+        _tickerCts = new CancellationTokenSource();
+        _ = RunProgressTickerAsync(_tickerCts.Token);
 
         try
         {
             if (_searchService != null)
             {
-                _results = await RecipeSearchService.SearchAsync(query, _filterByPreferences, _searchCts.Token);
+                _results = await RecipeSearchService.SearchAsync(query, _filterByPreferences, progress, _searchCts.Token);
 
                 SearchPageState.LastQuery = query;
                 SearchPageState.LastFilterByPreferences = _filterByPreferences;
@@ -172,9 +196,34 @@
         }
         finally
         {
+            _tickerCts?.Cancel();
+            _shown = 1;
             _isLoading = false;
             _searchCts?.Dispose();
             _searchCts = null;
+        }
+    }
+
+    // Ukazatel dojíždí k cíli fáze a pomalu se plíží za něj, k 100 % se nedostane sám
+    private async Task RunProgressTickerAsync(CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(120));
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                double ceiling = Math.Min(_stageTarget + 0.12, 0.97);
+                double step = _shown < _stageTarget
+                    ? (_stageTarget - _shown) * 0.35
+                    : (ceiling - _shown) * 0.04;
+
+                _shown = Math.Min(_shown + step, 0.99);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Hledání skončilo
         }
     }
 
@@ -265,6 +314,8 @@
 
     public void Dispose()
     {
+        _tickerCts?.Cancel();
+        _tickerCts?.Dispose();
         _searchCts?.Dispose();
     }
 }

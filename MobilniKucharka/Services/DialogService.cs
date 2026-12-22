@@ -1,6 +1,8 @@
 namespace MobilniKucharka.Services
 {
-    public enum DialogKind { Alert, Confirm, Prompt, Amount, ActionSheet }
+    public sealed record CropResult(double X, double Y, double W, double H, bool Revert = false);
+
+    public enum DialogKind { Alert, Confirm, Prompt, Amount, ActionSheet, Crop }
 
     public class DialogRequest
     {
@@ -21,6 +23,12 @@ namespace MobilniKucharka.Services
         public string? Destruction { get; init; }
         public string? Suffix { get; init; }
         public string? SecondSuffix { get; init; }
+
+        public string ImagePath { get; init; } = string.Empty;
+        public double Aspect { get; init; } = 1.5;
+        public double GuideAspect { get; init; }
+        public string InitialCrop { get; init; } = string.Empty;
+        public bool CanRevert { get; init; }
     }
 
     public class DialogResponse
@@ -30,6 +38,12 @@ namespace MobilniKucharka.Services
         public string Unit { get; init; } = string.Empty;
         public string SecondText { get; init; } = string.Empty;
         public string Choice { get; init; } = string.Empty;
+
+        public double CropX { get; init; }
+        public double CropY { get; init; }
+        public double CropW { get; init; }
+        public double CropH { get; init; }
+        public bool Reverted { get; init; }
     }
 
     // Implementuje DialogHost.razor
@@ -45,6 +59,7 @@ namespace MobilniKucharka.Services
         Task<string?> ShowActionSheetAsync(string title, string cancel, string? destruction, params string[] buttons);
         Task<string?> ShowPromptAsync(string title, string message, string accept = "OK", string cancel = "Zrušit", string? placeholder = null, int maxLength = -1, Keyboard? keyboard = null, string initialValue = "", string? suffix = null);
         Task<(string Text, string Unit, string SecondText)?> ShowAmountPromptAsync(string title, string message, string[] units, string accept = "OK", string cancel = "Zrušit", string? placeholder = null, string initialValue = "", string initialUnit = "", string? secondPlaceholder = null, string secondInitialValue = "", string? secondSuffix = null);
+        Task<CropResult?> ShowCropAsync(string imagePath, double aspect, double guideAspect = 0, string? initialCrop = null, bool canRevert = false);
         void RegisterHost(IDialogHost host);
         void UnregisterHost(IDialogHost host);
     }
@@ -168,6 +183,28 @@ namespace MobilniKucharka.Services
                 return await page.DisplayPromptAsync(title, message, accept, cancel, placeholder, maxLength, keyboard, initialValue);
             }
             return null;
+        }
+
+        // Zlomky (0-1) vybraného výřezu; Revert = návrat k původnímu; při zrušení null
+        public async Task<CropResult?> ShowCropAsync(string imagePath, double aspect, double guideAspect = 0, string? initialCrop = null, bool canRevert = false)
+        {
+            var host = CurrentHost;
+            if (host == null) return null;
+
+            var response = await host.ShowAsync(new DialogRequest
+            {
+                Kind = DialogKind.Crop,
+                ImagePath = imagePath,
+                Aspect = aspect,
+                GuideAspect = guideAspect,
+                InitialCrop = initialCrop ?? string.Empty,
+                CanRevert = canRevert
+            });
+
+            if (!response.Accepted) return null;
+            if (response.Reverted) return new CropResult(0, 0, 1, 1, true);
+
+            return new CropResult(response.CropX, response.CropY, response.CropW, response.CropH);
         }
 
         public async Task<(string Text, string Unit, string SecondText)?> ShowAmountPromptAsync(string title, string message, string[] units, string accept = "OK", string cancel = "Zrušit", string? placeholder = null, string initialValue = "", string initialUnit = "", string? secondPlaceholder = null, string secondInitialValue = "", string? secondSuffix = null)

@@ -20,11 +20,22 @@
         <!-- OBRAZEK -->
         <div class="form-group">
             <label class="form-label">@Tr("Obrázek receptu")</label>
-            @if (!string.IsNullOrWhiteSpace(_savedImagePath))
+            @if (HasImage)
             {
-                <img src="@ImageHelper.ResolveImageSrc(_savedImagePath)" alt="" class="recipe-image-preview" />
+                <img src="@ImageHelper.ResolveImageSrc(_savedImagePath)" alt="" class="recipe-image-preview tappable" @onclick="OnEditImageAsync" />
+                <span class="image-hint">@Tr("Klepnutím na obrázek upravíš ořez")</span>
             }
-            <button type="button" class="btn-action btn-primary" @onclick="OnSelectImageAsync">@Tr("📷 Vybrat z galerie")</button>
+            <div class="btn-row">
+                @if (HasImage)
+                {
+                    <button type="button" class="btn-action btn-danger" @onclick="OnRemoveImageAsync">@Tr("Odebrat obrázek")</button>
+                }
+                <button type="button" class="btn-action btn-primary" @onclick="OnSelectImageAsync">@Tr("📷 Vybrat z galerie")</button>
+            </div>
+            @if (!HasImage && !string.IsNullOrWhiteSpace(_recipe.OriginalImageUrl))
+            {
+                <button type="button" class="recipe-source-link" style="align-self:flex-start;" @onclick="OnRestoreOriginalImageAsync">@Tr("Obnovit původní obrázek")</button>
+            }
         </div>
 
         <!-- NAZEV -->
@@ -466,29 +477,87 @@
         _prepTimeText = new string(raw.Where(char.IsDigit).ToArray());
     }
 
+    private bool HasImage => !string.IsNullOrWhiteSpace(_savedImagePath);
+
+    private bool CanRevertImage =>
+        !string.IsNullOrWhiteSpace(_recipe.OriginalImageUrl) && _recipe.OriginalImageUrl != _savedImagePath;
+
+    // Obrázek z webu / zdroje si pamatuje originál pro návrat
+    private void CaptureOriginalImage()
+    {
+        if (!string.IsNullOrWhiteSpace(_recipe.OriginalImageUrl)) return;
+        if (string.IsNullOrWhiteSpace(_recipe.ExternalSourceId) || !HasImage) return;
+        if (!string.IsNullOrWhiteSpace(_recipe.ImageSourcePath)) return;
+
+        _recipe.OriginalImageUrl = _savedImagePath;
+    }
+
     private async Task OnSelectImageAsync()
     {
         try
         {
-            var results = await MediaPicker.Default.PickPhotosAsync();
-            var result = results.FirstOrDefault();
-            if (result != null)
-            {
-                string localFileName = $"{Guid.NewGuid()}.jpg";
-                string localFilePath = Path.Combine(FileSystem.AppDataDirectory, localFileName);
-
-                using Stream sourceStream = await result.OpenReadAsync();
-                await ImageResizeService.SaveResizedAsync(sourceStream, localFilePath);
-
-                _savedImagePath = localFilePath;
-                await TriggerAutoSaveAsync();
-            }
+            CaptureOriginalImage();
+            await ApplyImageResultAsync(await ImagePickService.PickNewAsync(DialogService, ImagePickService.HeaderAspect, CanRevertImage));
         }
         catch (Exception ex)
         {
             AppLog.WriteError(AppErrorCodes.ImgPick, "CreateRecipe", "image pick failed", ex);
             await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Nepodařilo se načíst obrázek")}: {ex.Message}", "OK");
         }
+    }
+
+    private async Task OnEditImageAsync()
+    {
+        if (!HasImage) return;
+
+        try
+        {
+            CaptureOriginalImage();
+            await ApplyImageResultAsync(await ImagePickService.EditAsync(
+                DialogService, _savedImagePath, _recipe.ImageSourcePath, _recipe.ImageCrop, ImagePickService.HeaderAspect, CanRevertImage));
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteError(AppErrorCodes.ImgPick, "CreateRecipe", "image edit failed", ex);
+            await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Nepodařilo se načíst obrázek")}: {ex.Message}", "OK");
+        }
+    }
+
+    private async Task ApplyImageResultAsync(ImagePickResult? result)
+    {
+        if (result == null) return;
+
+        if (result.Reverted)
+        {
+            _savedImagePath = _recipe.OriginalImageUrl;
+            _recipe.ImageSourcePath = string.Empty;
+            _recipe.ImageCrop = string.Empty;
+        }
+        else
+        {
+            _savedImagePath = result.DisplayPath;
+            _recipe.ImageSourcePath = result.SourcePath;
+            _recipe.ImageCrop = result.Crop;
+        }
+
+        await TriggerAutoSaveAsync();
+    }
+
+    private async Task OnRemoveImageAsync()
+    {
+        CaptureOriginalImage();
+        _savedImagePath = string.Empty;
+        _recipe.ImageSourcePath = string.Empty;
+        _recipe.ImageCrop = string.Empty;
+        await TriggerAutoSaveAsync();
+    }
+
+    private async Task OnRestoreOriginalImageAsync()
+    {
+        _savedImagePath = _recipe.OriginalImageUrl;
+        _recipe.ImageSourcePath = string.Empty;
+        _recipe.ImageCrop = string.Empty;
+        await TriggerAutoSaveAsync();
     }
 
     private async Task OnRatingChangedAsync(double newRating)

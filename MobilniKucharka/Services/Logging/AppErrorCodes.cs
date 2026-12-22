@@ -40,6 +40,8 @@
         public const string FeedbackHttp = "MK-FB-HTTP";
         public const string WikiHttp = "MK-WIKI-HTTP";
         public const string WikiParse = "MK-WIKI-PARSE";
+        public const string FlyerProvider = "MK-FLY-PROV";
+        public const string UiShops = "MK-UI-SHOPS";
 
         // Lokální data
         public const string DbInit = "MK-DB-INIT";

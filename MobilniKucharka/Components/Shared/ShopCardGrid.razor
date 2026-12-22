@@ -1,0 +1,17 @@
+﻿@namespace MobilniKucharka.Components.Shared
+
+<div class="shop-grid">
+    @foreach (var shop in ShopCatalog.All)
+    {
+        bool on = Selected.Contains(shop.Id);
+        <button type="button" class="shop-card @(on ? "selected" : "")" style="--shop-color:@shop.Color" @onclick="() => OnToggle.InvokeAsync(shop.Id)">
+            <span class="shop-card-name">@shop.Name</span>
+            <span class="shop-card-check">@(on ? "✓" : "")</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public HashSet<string> Selected { get; set; } = [];
+    [Parameter] public EventCallback<string> OnToggle { get; set; }
+}

@@ -1,4 +1,7 @@
 @namespace MobilniKucharka.Components
+@using MobilniKucharka.Components.Pages.Bookmarks
+@using MobilniKucharka.Components.Pages.Recipes
+@using MobilniKucharka.Components.Pages.Shopping
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject NavigationManager NavigationManager
@@ -7,7 +10,38 @@
 <div class="page-shell @(_hideBottomNav ? "no-bottom-nav" : "")">
     <DevLogStrip />
     <main class="page-content">
-        @Body
+        <div class="pager @(_isTabRoot ? "" : "pager-hidden")">
+            <div class="pager-track">
+                <div class="pager-slot">
+                    @if (_mounted.Contains(AppTab.Recipes))
+                    {
+                        <RecipesPage />
+                    }
+                </div>
+                <div class="pager-slot">
+                    @if (_mounted.Contains(AppTab.Search))
+                    {
+                        <SearchPage />
+                    }
+                </div>
+                <div class="pager-slot">
+                    @if (_mounted.Contains(AppTab.ShoppingList))
+                    {
+                        <ShoppingListPage />
+                    }
+                </div>
+                <div class="pager-slot">
+                    @if (_mounted.Contains(AppTab.Bookmarks))
+                    {
+                        <BookmarksPage />
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="body-layer @(_isTabRoot ? "empty" : "")">
+            @Body
+        </div>
     </main>
 
     @if (!_hideBottomNav)
@@ -19,8 +53,16 @@
 <DialogHost />
 
 @code {
+    private static readonly AppTab[] TabOrder = [AppTab.Recipes, AppTab.Search, AppTab.ShoppingList, AppTab.Bookmarks];
+
+    private readonly HashSet<AppTab> _mounted = [];
     private AppTab _activeTab = AppTab.Recipes;
     private bool _hideBottomNav;
+    private bool _isTabRoot = true;
+    private bool _activationPending;
+    private bool _disposed;
+    private DotNetObjectReference<MainLayout>? _selfRef;
+    private string _swipeState = string.Empty;
 
     protected override void OnInitialized()
     {
@@ -35,8 +77,96 @@
         if (firstRender)
         {
             await ApplySystemInsetAsync();
+
+            try
+            {
+                _selfRef = DotNetObjectReference.Create(this);
+                await JSRuntime.InvokeVoidAsync("mkSwipe.init", _selfRef);
+            }
+            catch (Exception ex)
+            {
+                AppLog.WriteWarn(AppErrorCodes.UiJs, "MainLayout", $"mkSwipe.init failed: {ex.Message}");
+            }
+
+            _ = WarmUpTabsAsync();
+        }
+
+        await SyncSwipeStateAsync();
+
+        if (_activationPending)
+        {
+            _activationPending = false;
+            TabEvents.Raise(_activeTab);
         }
     }
+
+    // Nejbližší záložky hned, zbytek po krátkých krocích
+    private async Task WarmUpTabsAsync()
+    {
+        int active = Array.IndexOf(TabOrder, _activeTab);
+        bool first = true;
+
+        if (!Preferences.Default.Get("IsOnboardingComplete", false)) return;
+
+        foreach (var tab in TabOrder.OrderBy(t => Math.Abs(Array.IndexOf(TabOrder, t) - active)))
+        {
+            await Task.Delay(first ? 30 : 250);
+            first = false;
+            if (_disposed) return;
+
+            if (_mounted.Add(tab)) await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    // První dotek = připojit vše hned
+    [JSInvokable]
+    public Task MountAll()
+    {
+        if (!Preferences.Default.Get("IsOnboardingComplete", false)) return Task.CompletedTask;
+
+        return InvokeAsync(() =>
+        {
+            bool added = false;
+            foreach (var tab in TabOrder) added |= _mounted.Add(tab);
+            if (added) StateHasChanged();
+        });
+    }
+
+    private async Task SyncSwipeStateAsync()
+    {
+        int index = Array.IndexOf(TabOrder, _activeTab);
+        string state = $"{_isTabRoot}|{index}";
+        if (state == _swipeState) return;
+        _swipeState = state;
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("mkSwipe.setState", _isTabRoot, index, TabOrder.Length);
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "MainLayout", $"mkSwipe.setState failed: {ex.Message}");
+        }
+    }
+
+    [JSInvokable]
+    public Task SwipeToTab(int direction)
+    {
+        return InvokeAsync(() =>
+        {
+            int index = Array.IndexOf(TabOrder, _activeTab) + direction;
+            if (index >= 0 && index < TabOrder.Length)
+                NavigationManager.NavigateTo(TabRoute(TabOrder[index]), replace: true);
+        });
+    }
+
+    private static string TabRoute(AppTab tab) => tab switch
+    {
+        AppTab.Search => "/search",
+        AppTab.ShoppingList => "/shopping-list",
+        AppTab.Bookmarks => "/bookmarks",
+        _ => "/"
+    };
 
     private async void OnSystemInsetChanged()
     {
@@ -57,7 +187,12 @@
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
+        bool wasRoot = _isTabRoot;
+        AppTab previous = _activeTab;
+
         UpdateActiveTabFromUri(e.Location);
+
+        _activationPending = _isTabRoot && (!wasRoot || previous != _activeTab);
         StateHasChanged();
     }
 
@@ -78,6 +213,12 @@
                   relative.EndsWith("/edit", StringComparison.OrdinalIgnoreCase)) ||
                  relative.Equals("settings/ingredients", StringComparison.OrdinalIgnoreCase);
 
+        _isTabRoot = relative.Length == 0 ||
+                     relative.Equals("recipes", StringComparison.OrdinalIgnoreCase) ||
+                     relative.Equals("search", StringComparison.OrdinalIgnoreCase) ||
+                     relative.Equals("shopping-list", StringComparison.OrdinalIgnoreCase) ||
+                     relative.Equals("bookmarks", StringComparison.OrdinalIgnoreCase);
+
         if (string.IsNullOrEmpty(relative) || relative.Equals("recipes", StringComparison.OrdinalIgnoreCase))
         {
             _activeTab = AppTab.Recipes;
@@ -86,7 +227,8 @@
         {
             _activeTab = AppTab.Search;
         }
-        else if (relative.StartsWith("shopping", StringComparison.OrdinalIgnoreCase))
+        else if (relative.StartsWith("shopping", StringComparison.OrdinalIgnoreCase) ||
+                 relative.StartsWith("shops", StringComparison.OrdinalIgnoreCase))
         {
             _activeTab = AppTab.ShoppingList;
         }
@@ -94,6 +236,8 @@
         {
             _activeTab = AppTab.Bookmarks;
         }
+
+        if (_isTabRoot) _mounted.Add(_activeTab);
     }
 
     private void OnTabChanged(AppTab tab)
@@ -103,7 +247,9 @@
 
     public void Dispose()
     {
+        _disposed = true;
         NavigationManager.LocationChanged -= OnLocationChanged;
         SystemInsets.BottomChanged -= OnSystemInsetChanged;
+        _selfRef?.Dispose();
     }
 }

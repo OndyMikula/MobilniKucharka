@@ -27,43 +27,6 @@
             <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Změna jazyka se projeví po restartu aplikace.")</span>
         </div>
 
-        <!-- BETA PROGRAM: NEZAREGISTROVANÝ -->
-        @if (_showBetaOptIn)
-        {
-            <div class="form-group" style="margin-top:10px;">
-                <label class="form-label">@Tr("Beta program")</label>
-                <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Připoj se do beta programu a dostávej nové verze dřív, ještě před oficiálním vydáním. Beta verze mohou obsahovat chyby.")</span>
-                <label class="form-label" style="font-size:14px;">@Tr("Kód beta programu:")</label>
-                <input type="text" class="form-input" placeholder="@Tr("Zadej kód")" @bind="_betaCodeInput" />
-                <button type="button" class="btn-action" style="background-color:#9C27B0;" @onclick="OnRegisterBetaClickedAsync">@Tr("Připojit se")</button>
-            </div>
-        }
-
-        <!-- BETA PROGRAM: JIŽ ZAREGISTROVANÝ -->
-        @if (_showBetaOptedIn)
-        {
-            <div class="form-group" style="margin-top:10px;">
-                <label class="form-label">@Tr("Beta program")</label>
-                <span style="font-size:12px; color:var(--color-success);">@_betaStatusText</span>
-                @if (_showUnregisterBeta)
-                {
-                    <button type="button" class="btn-action" style="background-color:#888888;" @onclick="OnUnregisterBetaClickedAsync">@Tr("Odhlásit se z beta programu")</button>
-                }
-            </div>
-        }
-
-        <!-- SDÍLENÍ RECEPTU ZE SOUBORU/ODKAZU -->
-        <div class="form-group" style="margin-top:10px;">
-            <label class="form-label">@Tr("Sdílet recepty")</label>
-            <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Vloží recept, který ti poslal někdo jiný ze svého zařízení.")</span>
-            <button type="button" class="btn-action" style="background-color:#9C27B0;" @onclick="OnImportRecipeClickedAsync">@Tr("Načíst recept ze souboru")</button>
-            <label class="form-label" style="font-size:14px; margin-top:8px;">@Tr("Nebo vlož odkaz na sdílený recept:")</label>
-            <div style="display:flex; gap:8px;">
-                <input type="text" class="form-input" style="flex:1;" placeholder="@Tr("Vlož odkaz sem")" @bind="_recipeLinkInput" />
-                <button type="button" class="btn-action" style="background-color:#9C27B0; width:auto; padding:0 16px;" @onclick="OnImportFromLinkClickedAsync">@Tr("Importovat")</button>
-            </div>
-        </div>
-
         <!-- SPRÁVA SUROVIN -->
         <div class="form-group" style="margin-top:10px;">
             <label class="form-label">@Tr("Suroviny")</label>
@@ -71,38 +34,136 @@
             <button type="button" class="btn-action btn-primary" @onclick='() => NavigationManager.NavigateTo("/settings/ingredients")'>@Tr("Spravovat suroviny")</button>
         </div>
 
-        <!-- ZÁLOHA DAT -->
-        <div class="form-group" style="margin-top:10px;">
-            <label class="form-label">@Tr("Záloha dat")</label>
-            <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Vyber, co exportovat (recepty, fotky, nastavení, diagnostický log). Víc souborů se zabalí do .zip, jeden soubor se uloží samostatně.")</span>
-            <button type="button" class="btn-action btn-primary" @onclick="OnExportDataClickedAsync">@Tr("Exportovat data")</button>
-            <button type="button" class="btn-action" style="background-color:#607D8B;" @onclick="OnSaveDataToDeviceClickedAsync">@Tr("Uložit zálohu do zařízení")</button>
-            <button type="button" class="btn-action" style="background-color:#FF9800;" @onclick="OnLoadDataClickedAsync">@Tr("Načíst data ze zálohy")</button>
-        </div>
-
-        <!-- AKTUALIZACE -->
-        <div class="form-group" style="margin-top:10px;">
-            <label class="form-label">@Tr("Vyhledat aktualizace")</label>
-            <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Vyhledá nejnovější dostupnou verzi a porovná ji s nainstalovanou verzí.")</span>
-            <button type="button" class="btn-action btn-primary" @onclick="OnCheckForUpdatesClickedAsync">@Tr("Vyhledat aktualizace")</button>
-        </div>
-
-        <!-- ZPĚTNÁ VAZBA -->
-        <div class="form-group" style="margin-top:10px;">
-            <label class="form-label">@Tr("Zpětná vazba")</label>
-            <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Pošli hlášení o chybě nebo nápad na vylepšení přímo vývojáři.")</span>
-            <div style="display:flex; gap:10px;">
-                <button type="button" class="btn-action" style="background-color:#9C27B0; flex:1;" @onclick="OnReportBugClicked">@Tr("Nahlásit chybu")</button>
-                <button type="button" class="btn-action" style="background-color:#673AB7; flex:1;" @onclick="OnSuggestIdeaClicked">@Tr("Navrhnout vylepšení")</button>
-            </div>
-        </div>
-
-        <!-- PRÁVNÍ INFORMACE -->
-        <button type="button" class="recipe-source-link" @onclick="OnLegalInfoClickedAsync">@Tr("Právní informace")</button>
-        <span style="font-size:11px; color:var(--color-text-muted); text-align:center;">@_appVersionText</span>
-
+        <!-- POKROČILÉ -->
+        <button type="button" class="adv-header" @onclick="() => _showAdvanced = !_showAdvanced">
+            <svg class="adv-chevron @(_showAdvanced ? "open" : "")" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+            </svg>
+            <span class="adv-text">
+                <span class="adv-title">@Tr("Pokročilé nastavení")</span>
+                <span class="adv-sub">@Tr("Domácnost, záloha dat, aktualizace, zpětná vazba, …")</span>
+            </span>
+        </button>
     </div>
-</div>
+
+        @if (_showAdvanced)
+        {
+            <div class="adv-body">
+
+                <!-- NASTAVENÍ DOMÁCNOSTI -->
+                <div class="form-group">
+                    <label class="form-label">@Tr("Nastavení domácnosti")</label>
+
+                    <div class="num-row">
+                        <span class="num-row-label">@Tr("Počet osob:")</span>
+                        <div class="num-field">
+                            <input type="text" inputmode="numeric" class="num-input" maxlength="2"
+                                   value="@_people" @key="_peopleRev"
+                                   onbeforeinput="if (event.data && /\D/.test(event.data)) event.preventDefault()"
+                                   @onchange="OnPeopleChanged" />
+                            <div class="num-arrows">
+                                <button type="button" class="num-arrow" aria-label="+" @onclick="() => SetPeople(_people + 1)">
+                                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2 11 9H1z" /></svg>
+                                </button>
+                                <button type="button" class="num-arrow" aria-label="-" @onclick="() => SetPeople(_people - 1)">
+                                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10 1 3h10z" /></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <span class="num-row-unit">@PeopleUnit</span>
+                    </div>
+
+                    <div class="num-row">
+                        <span class="num-row-label">@Tr("Rozpočet na týden:")</span>
+                        <div class="num-field">
+                            <input type="text" inputmode="numeric" class="num-input wide" maxlength="6"
+                                   value="@_budget" @key="_budgetRev"
+                                   onbeforeinput="if (event.data && /\D/.test(event.data)) event.preventDefault()"
+                                   @onchange="OnBudgetChanged" />
+                            <div class="num-arrows">
+                                <button type="button" class="num-arrow" aria-label="+" @onclick="() => SetBudget(_budget + BudgetStep)">
+                                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2 11 9H1z" /></svg>
+                                </button>
+                                <button type="button" class="num-arrow" aria-label="-" @onclick="() => SetBudget(_budget - BudgetStep)">
+                                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10 1 3h10z" /></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <span class="num-row-unit">@Tr("Kč / týden")</span>
+                    </div>
+
+                    <button type="button" class="recipe-source-link" style="align-self:flex-start;" @onclick='() => NavigationManager.NavigateTo("/onboarding")'>@Tr("Upravit dietu, vybavení a obchody")</button>
+                </div>
+
+                <!-- BETA PROGRAM: NEZAREGISTROVANÝ -->
+                @if (_showBetaOptIn)
+                {
+                    <div class="form-group">
+                        <label class="form-label">@Tr("Beta program")</label>
+                        <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Připoj se do beta programu a dostávej nové verze dřív, ještě před oficiálním vydáním. Beta verze mohou obsahovat chyby.")</span>
+                        <label class="form-label" style="font-size:14px;">@Tr("Kód beta programu:")</label>
+                        <input type="text" class="form-input" placeholder="@Tr("Zadej kód")" @bind="_betaCodeInput" />
+                        <button type="button" class="btn-action" style="background-color:#9C27B0;" @onclick="OnRegisterBetaClickedAsync">@Tr("Připojit se")</button>
+                    </div>
+                }
+
+                <!-- BETA PROGRAM: JIŽ ZAREGISTROVANÝ -->
+                @if (_showBetaOptedIn)
+                {
+                    <div class="form-group">
+                        <label class="form-label">@Tr("Beta program")</label>
+                        <span style="font-size:12px; color:var(--color-success);">@_betaStatusText</span>
+                        @if (_showUnregisterBeta)
+                        {
+                            <button type="button" class="btn-action" style="background-color:#888888;" @onclick="OnUnregisterBetaClickedAsync">@Tr("Odhlásit se z beta programu")</button>
+                        }
+                    </div>
+                }
+
+                <!-- SDÍLENÍ RECEPTU ZE SOUBORU/ODKAZU -->
+                <div class="form-group">
+                    <label class="form-label">@Tr("Sdílet recepty")</label>
+                    <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Vloží recept, který ti poslal někdo jiný ze svého zařízení.")</span>
+                    <button type="button" class="btn-action" style="background-color:#9C27B0;" @onclick="OnImportRecipeClickedAsync">@Tr("Načíst recept ze souboru")</button>
+                    <label class="form-label" style="font-size:14px; margin-top:8px;">@Tr("Nebo vlož odkaz na sdílený recept:")</label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="text" class="form-input" style="flex:1;" placeholder="@Tr("Vlož odkaz sem")" @bind="_recipeLinkInput" />
+                        <button type="button" class="btn-action" style="background-color:#9C27B0; width:auto; padding:0 16px;" @onclick="OnImportFromLinkClickedAsync">@Tr("Importovat")</button>
+                    </div>
+                </div>
+
+                <!-- ZÁLOHA DAT -->
+                <div class="form-group">
+                    <label class="form-label">@Tr("Záloha dat")</label>
+                    <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Vyber, co exportovat (recepty, fotky, nastavení, diagnostický log). Víc souborů se zabalí do .zip, jeden soubor se uloží samostatně.")</span>
+                    <button type="button" class="btn-action btn-primary" @onclick="OnExportDataClickedAsync">@Tr("Exportovat data")</button>
+                    <button type="button" class="btn-action" style="background-color:#607D8B;" @onclick="OnSaveDataToDeviceClickedAsync">@Tr("Uložit zálohu do zařízení")</button>
+                    <button type="button" class="btn-action" style="background-color:#FF9800;" @onclick="OnLoadDataClickedAsync">@Tr("Načíst data ze zálohy")</button>
+                </div>
+
+                <!-- AKTUALIZACE -->
+                <div class="form-group">
+                    <label class="form-label">@Tr("Vyhledat aktualizace")</label>
+                    <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Vyhledá nejnovější dostupnou verzi a porovná ji s nainstalovanou verzí.")</span>
+                    <button type="button" class="btn-action btn-primary" @onclick="OnCheckForUpdatesClickedAsync">@Tr("Vyhledat aktualizace")</button>
+                </div>
+
+                <!-- ZPĚTNÁ VAZBA -->
+                <div class="form-group">
+                    <label class="form-label">@Tr("Zpětná vazba")</label>
+                    <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Pošli hlášení o chybě nebo nápad na vylepšení přímo vývojáři.")</span>
+                    <div style="display:flex; gap:10px;">
+                        <button type="button" class="btn-action" style="background-color:#9C27B0; flex:1;" @onclick="OnReportBugClicked">@Tr("Nahlásit chybu")</button>
+                        <button type="button" class="btn-action" style="background-color:#673AB7; flex:1;" @onclick="OnSuggestIdeaClicked">@Tr("Navrhnout vylepšení")</button>
+                    </div>
+                </div>
+        </div>
+    }
+
+    <!-- PRÁVNÍ INFORMACE -->
+    <button type="button" class="recipe-source-link" @onclick="OnLegalInfoClickedAsync">@Tr("Právní informace")</button>
+    <span style="font-size:11px; color:var(--color-text-muted); text-align:center;">@_appVersionText</span>
+    </div>
 
 @if (_showBackupOverlay)
 {
@@ -188,6 +249,16 @@
 
     private string _recipeLinkInput = string.Empty;
     private string _appVersionText = string.Empty;
+    private bool _showAdvanced;
+    private int _people;
+    private int _budget;
+    private int _peopleRev;
+    private int _budgetRev;
+    private const int BudgetStep = 50;
+
+    private string PeopleUnit => Preferences.Default.Get("AppLanguageCode", "cs") == "en"
+        ? (_people == 1 ? "person" : "people")
+        : (_people == 1 ? "osoba" : _people <= 4 ? "osoby" : "osob");
 
     private static readonly FilePickerFileType ZipFileType = new(new Dictionary<DevicePlatform, IEnumerable<string>>
     {
@@ -214,6 +285,8 @@
         UpdateBetaSectionVisibility();
 
         _appVersionText = string.Format(Tr("Verze {0}"), AppInfo.Current.VersionString);
+        _people = Preferences.Default.Get("PeopleCount", 2);
+        _budget = (int)Preferences.Default.Get("WeeklyBudget", 2000.0);
     }
 
     private async Task OnThemeSelectedAsync(string selectedTheme)
@@ -647,6 +720,29 @@
             UpdateBetaSectionVisibility();
         }
     }
+
+    private void SetPeople(int value)
+    {
+        _people = Math.Clamp(value, 1, 10);
+        _peopleRev++;
+        Preferences.Default.Set("PeopleCount", _people);
+        RecipeListCache.Invalidate();
+    }
+
+    private void SetBudget(int value)
+    {
+        _budget = Math.Clamp(value, 100, 100000);
+        _budgetRev++;
+        Preferences.Default.Set("WeeklyBudget", (double)_budget);
+        RecipeListCache.Invalidate();
+    }
+
+    private void OnPeopleChanged(ChangeEventArgs e) => SetPeople(ParseDigits(e.Value?.ToString(), _people));
+
+    private void OnBudgetChanged(ChangeEventArgs e) => SetBudget(ParseDigits(e.Value?.ToString(), _budget));
+
+    private static int ParseDigits(string? raw, int fallback) =>
+        int.TryParse(string.Concat((raw ?? string.Empty).Where(char.IsDigit)), out int value) ? value : fallback;
 
     private void OnBackClicked()
     {

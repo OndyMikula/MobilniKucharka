@@ -19,6 +19,7 @@ namespace MobilniKucharka.Services.Backup
             public double? WeeklyBudget { get; set; }
             public string? UserDiets { get; set; }
             public string? UserAppliances { get; set; }
+            public string? EnabledShops { get; set; }
             public string? AppLanguageCode { get; set; }
             public string? AppLanguageName { get; set; }
             public string? AppTheme { get; set; }
@@ -32,6 +33,7 @@ namespace MobilniKucharka.Services.Backup
                 WeeklyBudget = Preferences.Default.Get("WeeklyBudget", 2000.0),
                 UserDiets = Preferences.Default.Get("UserDiets", string.Empty),
                 UserAppliances = Preferences.Default.Get("UserAppliances", string.Empty),
+                EnabledShops = Preferences.Default.Get("EnabledShops", string.Empty),
                 AppLanguageCode = Preferences.Default.Get("AppLanguageCode", "cs"),
                 AppLanguageName = Preferences.Default.Get("AppLanguageName", "Čeština"),
                 AppTheme = Preferences.Default.Get("AppTheme", "Podle systému")
@@ -62,6 +64,7 @@ namespace MobilniKucharka.Services.Backup
             if (model.WeeklyBudget.HasValue) Preferences.Default.Set("WeeklyBudget", model.WeeklyBudget.Value);
             if (model.UserDiets != null) Preferences.Default.Set("UserDiets", model.UserDiets);
             if (model.UserAppliances != null) Preferences.Default.Set("UserAppliances", model.UserAppliances);
+            if (!string.IsNullOrEmpty(model.EnabledShops)) Preferences.Default.Set("EnabledShops", model.EnabledShops);
             if (!string.IsNullOrWhiteSpace(model.AppLanguageCode)) Preferences.Default.Set("AppLanguageCode", model.AppLanguageCode);
             if (!string.IsNullOrWhiteSpace(model.AppLanguageName)) Preferences.Default.Set("AppLanguageName", model.AppLanguageName);
             if (!string.IsNullOrWhiteSpace(model.AppTheme)) Preferences.Default.Set("AppTheme", model.AppTheme);

@@ -1,11 +1,20 @@
 ﻿@page "/shopping-list"
 @namespace MobilniKucharka.Components.Pages.Shopping
+@implements IDisposable
 @inject IDialogService DialogService
 @inject NavigationManager NavigationManager
 
 <div class="hub-page">
     <div class="hub-header">
         <h1 class="hub-title">@Tr("Nákupní seznam")</h1>
+        <button type="button" class="icon-btn" title="@Tr("Obchody")" @onclick='() => NavigationManager.NavigateTo("/shops")'>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 9l1.5-5h15L21 9" />
+                <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+                <path d="M5 12v8h14v-8" />
+                <path d="M10 20v-5h4v5" />
+            </svg>
+        </button>
     </div>
 
     <div class="recipe-cards-container">
@@ -75,8 +84,22 @@
 
     protected override async Task OnInitializedAsync()
     {
+        TabEvents.Activated += OnTabActivated;
         await LoadAsync();
     }
+
+    private void OnTabActivated(AppTab tab)
+    {
+        if (tab != AppTab.ShoppingList) return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => TabEvents.Activated -= OnTabActivated;
 
     private async Task LoadAsync()
     {

@@ -198,48 +198,73 @@ namespace MobilniKucharka.Services.Data
         // Jednorázové navždy - po prvním běhu už žádný recept nezůstane bez ContentLanguage.
         // Verze v4 - přidává DescriptionLanguage vedle ContentLanguage, takže se spustí ještě
         // jednou i u receptů, které už v3 proběhly.
+        // Doplní jen chybějící jazykové značky, existující nikdy nepřepisuje
         public async Task<int> EnsureContentLanguageMigrationAsync()
         {
             await EnsureInitializedAsync();
 
-            const string prefKey = "ContentLanguageMigrationDone_v4";
+            const string prefKey = "ContentLanguageMigrationDone_v5";
             if (Preferences.Default.Get(prefKey, false)) return 0;
 
             int fixedCount = 0;
+            var recipes = await _db.Table<Recipe>().ToListAsync();
 
-            var imported = await _db.Table<Recipe>().Where(r => r.ExternalSourceId != "").ToListAsync();
-            foreach (var recipe in imported)
+            foreach (var recipe in recipes)
             {
-                bool changed = false;
-                if (recipe.ContentLanguage != "en") { recipe.ContentLanguage = "en"; changed = true; }
-                if (recipe.DescriptionLanguage != "en") { recipe.DescriptionLanguage = "en"; changed = true; }
-                if (changed) { await _db.UpdateAsync(recipe); fixedCount++; }
-            }
-
-            var ownRecipes = await _db.Table<Recipe>().Where(r => r.ExternalSourceId == "").ToListAsync();
-            foreach (var recipe in ownRecipes)
-            {
+                bool imported = recipe.ExternalSourceId != "";
                 bool changed = false;
 
                 if (string.IsNullOrWhiteSpace(recipe.ContentLanguage))
                 {
-                    recipe.ContentLanguage = ContainsCzechDiacritics(recipe.IngredientsRaw) ? "cs" : "en";
+                    recipe.ContentLanguage = imported || !ContainsCzechDiacritics(recipe.IngredientsRaw) ? "en" : "cs";
                     changed = true;
                 }
 
                 if (string.IsNullOrWhiteSpace(recipe.DescriptionLanguage))
                 {
-                    recipe.DescriptionLanguage = string.IsNullOrWhiteSpace(recipe.DescriptionText)
+                    recipe.DescriptionLanguage = imported || string.IsNullOrWhiteSpace(recipe.DescriptionText)
                         ? recipe.ContentLanguage
                         : (ContainsCzechDiacritics(recipe.DescriptionText) ? "cs" : "en");
                     changed = true;
                 }
 
-                if (changed) { await _db.UpdateAsync(recipe); fixedCount++; }
+                if (changed)
+                {
+                    await _db.UpdateAsync(recipe);
+                    fixedCount++;
+                }
             }
+
+            await RepairTraditionalLanguagesAsync(recipes);
 
             Preferences.Default.Set(prefKey, true);
             return fixedCount;
+        }
+
+        // Tradiční recepty dostaly dřív omylem "en", jazyk se vrátí ze zdroje
+        private async Task RepairTraditionalLanguagesAsync(List<Recipe> recipes)
+        {
+            const string prefix = "wiki_";
+            bool any = false;
+
+            foreach (var recipe in recipes.Where(r => r.ExternalSourceId.StartsWith(prefix, StringComparison.Ordinal)))
+            {
+                var baked = await TraditionalRecipeStore.GetAsync(recipe.ExternalSourceId[prefix.Length..]);
+                if (baked == null) continue;
+                if (recipe.ContentLanguage == baked.Language && recipe.DescriptionLanguage == baked.Language) continue;
+
+                recipe.ContentLanguage = baked.Language;
+                recipe.DescriptionLanguage = baked.Language;
+                await _db.UpdateAsync(recipe);
+
+                await EnsureTranslationCacheReadyAsync();
+                var cache = await _db.Table<RecipeTranslationCache>().Where(c => c.RecipeId == recipe.Id).ToListAsync();
+                foreach (var entry in cache) await _db.DeleteAsync(entry);
+
+                any = true;
+            }
+
+            if (any) RecipeListCache.Invalidate();
         }
 
         // Automatická kontrola při každém zobrazení receptu. NIKDY nepřepisuje IngredientsRaw/

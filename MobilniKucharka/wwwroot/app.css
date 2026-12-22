@@ -181,10 +181,17 @@ html, body {
 }
 
 .page-content {
+    position: relative;
     flex: 1 1 0;
     overflow: hidden;
     min-height: 0;
 }
+
+    /* Swipe mezi záložkami */
+    .page-content,
+    .page-content * {
+        touch-action: pan-y;
+    }
 
 .page-shell.no-bottom-nav {
     padding-bottom: var(--system-nav-inset, 0px);
@@ -236,6 +243,76 @@ html, body {
     justify-content: flex-start;
     gap: 20px;
 }
+
+/* Kroky onboardingu */
+.steps-bar {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 4px 2px;
+}
+
+.steps-dot {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--color-border);
+    border-radius: 50%;
+    background-color: var(--color-bg);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.3s, border-color 0.3s, transform 0.3s;
+}
+
+    .steps-dot svg {
+        width: 12px;
+        height: 12px;
+    }
+
+    .steps-dot.done {
+        border-color: var(--color-primary);
+        background-color: var(--color-primary);
+    }
+
+    .steps-dot.current {
+        border-color: var(--color-primary);
+        transform: scale(1.12);
+    }
+
+        .steps-dot.current::after {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--color-primary);
+        }
+
+.steps-line {
+    position: relative;
+    flex: 1 1 0;
+    height: 2px;
+    margin: 0 4px;
+    border-radius: 1px;
+    background-color: var(--color-border);
+    overflow: hidden;
+}
+
+    .steps-line::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: var(--color-primary);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.35s ease;
+    }
+
+    .steps-line.done::after {
+        transform: scaleX(1);
+    }
 
 .stepper-row {
     display: flex;
@@ -315,15 +392,27 @@ html, body {
     --pill-h: 56px;
     position: absolute;
     top: calc(6px + (100% - 14px - var(--pill-h)) / 2);
-    left: calc(8px + (var(--tab-index, 0) + 0.5) * ((100% - 16px) / 4) - var(--pill-w) / 2);
-    width: var(--pill-w);
+    left: 8px;
+    width: calc((100% - 16px) / 4);
     height: var(--pill-h);
-    background-color: var(--color-pill-bg);
-    border-radius: 20px;
-    transition: left var(--transition-normal);
+    transform: translateX(calc(var(--tab-index, 0) * 100%));
+    transition: transform var(--transition-normal);
+    will-change: transform;
     z-index: 0;
     pointer-events: none;
 }
+
+    .nav-pill::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: var(--pill-w);
+        height: 100%;
+        margin-left: calc(var(--pill-w) / -2);
+        background-color: var(--color-pill-bg);
+        border-radius: 20px;
+    }
 
 .nav-button {
     position: relative;
@@ -411,17 +500,6 @@ html, body {
 }
 
 /* Settings Summary Banner */
-.settings-banner {
-    background-color: var(--color-primary);
-    color: #FFFFFF;
-    border-radius: 10px;
-    padding: 12px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    box-shadow: var(--shadow-sm);
-}
 
 .settings-banner-info {
     display: flex;
@@ -439,22 +517,145 @@ html, body {
     font-size: 13px;
 }
 
-.btn-sm-trans {
-    border: none;
-    background: rgba(255, 255, 255, 0.25);
-    color: #FFFFFF;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 6px 12px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    white-space: nowrap;
-    -webkit-tap-highlight-color: transparent;
-}
-
 .btn-sm-trans:active {
     background: rgba(255, 255, 255, 0.4);
 }
+
+/* Pokročilé nastavení */
+.adv-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 12px 4px;
+    margin-top: 6px;
+    border: none;
+    border-top: 1px solid var(--color-border-light);
+    background: transparent;
+    color: var(--color-text);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.adv-chevron {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    transition: transform var(--transition-normal);
+}
+
+    .adv-chevron.open {
+        transform: rotate(180deg);
+    }
+
+.adv-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.adv-title {
+    font-size: 16px;
+}
+
+.adv-sub {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adv-body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* Číselné pole se šipkami */
+.num-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+}
+
+.num-row-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+}
+
+.num-row-unit {
+    min-width: 64px;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+
+.num-field {
+    display: flex;
+    align-items: stretch;
+    height: 48px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    overflow: hidden;
+}
+
+.num-input {
+    width: 56px;
+    padding: 0 6px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+    .num-input.wide {
+        width: 84px;
+    }
+
+.num-arrows {
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--color-border);
+}
+
+.num-arrow {
+    flex: 1;
+    width: 38px;
+    padding: 0;
+    border: none;
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+    .num-arrow + .num-arrow {
+        border-top: 1px solid var(--color-border);
+    }
+
+    .num-arrow:active {
+        background-color: var(--color-surface-active);
+    }
+
+    .num-arrow svg {
+        width: 12px;
+        height: 12px;
+        fill: currentColor;
+    }
 
 /* Search Bar Row */
 .search-bar-row {
@@ -636,6 +837,13 @@ html, body {
 
 .recipe-card-status {
     font-size: 12px;
+}
+
+/* Vlastní bounce místo systémové záře na okrajích */
+.recipe-cards-container,
+.search-results-container,
+.bookmarks-grid {
+    overscroll-behavior-y: none;
 }
 
 /* --- Create/Edit Recipe Page --- */
@@ -2315,4 +2523,257 @@ html.has-dev-strip {
     margin: 6px 0 0 0;
     font-size: 16px;
     font-weight: bold;
+}
+
+/* Shop cards */
+.shop-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.shop-card {
+    position: relative;
+    height: 84px;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-card);
+    color: var(--color-text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+}
+
+    .shop-card.selected {
+        border-color: var(--shop-color);
+        background-color: color-mix(in srgb, var(--shop-color) 14%, var(--color-surface-card));
+    }
+
+.shop-card-name {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.shop-card-check {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 14px;
+    color: var(--shop-color);
+}
+
+/* Pás záložek */
+.pager {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+}
+
+.pager-hidden {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.pager-track {
+    position: absolute;
+    inset: 0;
+    display: flex;
+}
+
+.pager-slot {
+    position: relative;
+    flex: 0 0 100%;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    contain: layout paint;
+}
+
+.body-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+    .body-layer.empty {
+        display: none;
+    }
+
+/*Advanced settings*/
+.create-recipe-page > .adv-body {
+    padding: 0 20px 30px 20px;
+}
+
+/* Ořez obrázku */
+.crop-overlay {
+    background: rgba(0, 0, 0, 0.96);
+    padding: calc(14px + var(--system-top-inset, 0px)) 14px calc(14px + var(--system-nav-inset, 0px)) 14px;
+}
+
+.crop-dialog {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.crop-title {
+    flex-shrink: 0;
+    color: #FFFFFF;
+    text-align: center;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.crop-hint {
+    flex-shrink: 0;
+    color: rgba(255, 255, 255, 0.7);
+    text-align: center;
+    font-size: 12px;
+}
+
+.crop-stage {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+}
+
+.crop-img {
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+.crop-box {
+    position: absolute;
+    border: 1px solid #FFFFFF;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4);
+    touch-action: none;
+    cursor: move;
+}
+
+.crop-guide {
+    display: none;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px dashed rgba(255, 255, 255, 0.85);
+    border-right: 1px dashed rgba(255, 255, 255, 0.85);
+    pointer-events: none;
+}
+
+.crop-handle {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+}
+
+    .crop-handle::after {
+        content: "";
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        width: 12px;
+        height: 12px;
+        background: #FFFFFF;
+        border-radius: 2px;
+    }
+
+    .crop-handle.tl {
+        left: -18px;
+        top: -18px;
+    }
+
+    .crop-handle.tr {
+        right: -18px;
+        top: -18px;
+    }
+
+    .crop-handle.bl {
+        left: -18px;
+        bottom: -18px;
+    }
+
+    .crop-handle.br {
+        right: -18px;
+        bottom: -18px;
+    }
+
+.crop-actions {
+    flex-shrink: 0;
+    display: flex;
+    gap: 10px;
+}
+
+    .crop-actions > .btn-action {
+        flex: 1;
+        min-width: 0;
+    }
+
+/* Odkaz v rohu ořezu */
+.crop-top {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+}
+
+.crop-revert {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #FFFFFF;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 4px;
+}
+
+/* Tlačítka vedle sebe */
+.btn-danger {
+    background-color: var(--color-danger);
+}
+
+.btn-row {
+    display: flex;
+    gap: 10px;
+}
+
+    .btn-row > .btn-action {
+        flex: 1;
+        min-width: 0;
+    }
+
+/* Náhled obrázku: klepnutím se upraví ořez */
+.recipe-image-preview.tappable {
+    height: auto;
+    aspect-ratio: 3 / 2;
+    cursor: pointer;
+}
+
+.recipe-image-preview.square {
+    aspect-ratio: 1 / 1;
+    width: 60%;
+    align-self: flex-start;
+}
+
+.image-hint {
+    font-size: 12px;
+    color: var(--color-text-muted);
 }

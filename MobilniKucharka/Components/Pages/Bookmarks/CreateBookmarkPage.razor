@@ -30,13 +30,16 @@
             <label class="form-label">@Tr("Obrázek složky (volitelný)")</label>
             @if (!string.IsNullOrWhiteSpace(_selectedImagePath))
             {
-                <img src="@ImageHelper.ResolveImageSrc(_selectedImagePath)" alt="" class="recipe-image-preview" />
+                <img src="@ImageHelper.ResolveImageSrc(_selectedImagePath)" alt="" class="recipe-image-preview tappable square" @onclick="OnEditImageAsync" />
+                <span class="image-hint">@Tr("Klepnutím na obrázek upravíš ořez")</span>
             }
-            <button type="button" class="btn-action btn-primary" @onclick="OnPickImageAsync">@Tr("Vybrat z galerie")</button>
-            @if (!string.IsNullOrWhiteSpace(_selectedImagePath))
-            {
-                <button type="button" class="recipe-source-link" style="color:var(--color-danger);" @onclick="OnRemoveImage">@Tr("Odebrat obrázek")</button>
-            }
+            <div class="btn-row">
+                @if (!string.IsNullOrWhiteSpace(_selectedImagePath))
+                {
+                    <button type="button" class="btn-action btn-danger" @onclick="OnRemoveImage">@Tr("Odebrat obrázek")</button>
+                }
+                <button type="button" class="btn-action btn-primary" @onclick="OnPickImageAsync">@Tr("Vybrat z galerie")</button>
+            </div>
         </div>
 
         <button type="button" class="btn-action btn-success" style="height:55px; margin-top:6px;" @onclick="OnSaveAsync">
@@ -55,8 +58,9 @@
     private string _nameText = string.Empty;
     private string _descriptionText = string.Empty;
     private string _selectedImagePath = string.Empty;
+    private string _selectedSourcePath = string.Empty;
+    private string _selectedCrop = string.Empty;
     private bool _imageWasRemoved;
-
 
     private static string Tr(string csText) => UiTranslator.Tr(csText);
 
@@ -85,26 +89,19 @@
         if (bookmark.UseImageAsBackground)
         {
             _selectedImagePath = bookmark.BackgroundImage;
+            _selectedSourcePath = bookmark.BackgroundImageSource ?? string.Empty;
+            _selectedCrop = bookmark.BackgroundImageCrop ?? string.Empty;
         }
     }
+
+    // U výchozích záložek vrací "Vrátit původní" emoji a barvu
+    private bool CanRevert => _isProtectedBookmark;
 
     private async Task OnPickImageAsync()
     {
         try
         {
-            var results = await MediaPicker.Default.PickPhotosAsync();
-            var result = results.FirstOrDefault();
-            if (result != null)
-            {
-                string localFileName = $"{Guid.NewGuid()}.jpg";
-                string localFilePath = Path.Combine(FileSystem.AppDataDirectory, localFileName);
-
-                using Stream sourceStream = await result.OpenReadAsync();
-                await ImageResizeService.SaveResizedAsync(sourceStream, localFilePath);
-
-                _selectedImagePath = localFilePath;
-                _imageWasRemoved = false;
-            }
+            ApplyImageResult(await ImagePickService.PickNewAsync(DialogService, ImagePickService.FolderAspect, CanRevert));
         }
         catch (FeatureNotSupportedException)
         {
@@ -123,9 +120,43 @@
         }
     }
 
+    private async Task OnEditImageAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_selectedImagePath)) return;
+
+        try
+        {
+            ApplyImageResult(await ImagePickService.EditAsync(
+                DialogService, _selectedImagePath, _selectedSourcePath, _selectedCrop, ImagePickService.FolderAspect, CanRevert));
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteError(AppErrorCodes.ImgPick, "CreateBookmark", "image edit failed", ex);
+            await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Nepodařilo se načíst obrázek")}: {ex.Message}", "OK");
+        }
+    }
+
+    private void ApplyImageResult(ImagePickResult? result)
+    {
+        if (result == null) return;
+
+        if (result.Reverted)
+        {
+            OnRemoveImage();
+            return;
+        }
+
+        _selectedImagePath = result.DisplayPath;
+        _selectedSourcePath = result.SourcePath;
+        _selectedCrop = result.Crop;
+        _imageWasRemoved = false;
+    }
+
     private void OnRemoveImage()
     {
         _selectedImagePath = string.Empty;
+        _selectedSourcePath = string.Empty;
+        _selectedCrop = string.Empty;
         _imageWasRemoved = true;
     }
 
@@ -143,11 +174,11 @@
         {
             if (_isEditingExisting)
             {
-                await App.Database.UpdateBookmarkAsync(_originalCategoryName, folderName, _selectedImagePath, _imageWasRemoved, _descriptionText?.Trim() ?? string.Empty);
+                await App.Database.UpdateBookmarkAsync(_originalCategoryName, folderName, _selectedImagePath, _imageWasRemoved, _descriptionText?.Trim() ?? string.Empty, _selectedSourcePath, _selectedCrop);
             }
             else
             {
-                await App.Database.InsertNewCategoryAsync(folderName, _selectedImagePath, _descriptionText?.Trim() ?? string.Empty);
+                await App.Database.InsertNewCategoryAsync(folderName, _selectedImagePath, _descriptionText?.Trim() ?? string.Empty, _selectedSourcePath, _selectedCrop);
             }
 
             await NavigateBackAsync();

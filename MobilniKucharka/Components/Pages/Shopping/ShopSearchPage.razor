@@ -1,0 +1,182 @@
+﻿@page "/shops/search"
+@namespace MobilniKucharka.Components.Pages.Shopping
+@using MobilniKucharka.Services.Shops
+@inject IDialogService DialogService
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+
+<div class="create-recipe-page">
+    <div class="create-recipe-header">
+        <button type="button" class="icon-btn" @onclick="OnBackClickedAsync">←</button>
+        <h1 class="hub-title" style="font-size:20px; flex:1;">@Tr("Hledat v letácích")</h1>
+    </div>
+
+    <div class="create-recipe-body">
+        @if (!FlyerProviders.Current.IsAvailable)
+        {
+            <div class="empty-state">
+                <span class="empty-icon">🏷️</span>
+                <p>@Tr("Ceny z letáků zatím nejsou k dispozici.")</p>
+            </div>
+        }
+        else
+        {
+            <div style="display:grid; grid-template-columns:1fr 96px; gap:6px;">
+                <input type="text" class="form-input" placeholder="@Tr("Název ingredience")"
+                       @bind="_query" @bind:event="oninput" @onkeydown="OnKeyDownAsync" />
+                <input type="text" class="form-input" placeholder="@Tr("Množství")"
+                       @bind="_amount" @bind:event="oninput" @onkeydown="OnKeyDownAsync" />
+            </div>
+            <span style="font-size:12px; color:var(--color-text-muted);">@Tr("Se zadaným množstvím se řadí podle ceny za toto množství.")</span>
+
+            <button type="button" class="btn-action btn-primary" @onclick="OnSearchAsync" disabled="@_isLoading">
+                @(_isLoading ? Tr("Hledám...") : Tr("Hledat"))
+            </button>
+
+            @if (_isLoading)
+            {
+                <div class="skeleton-card"></div>
+            }
+            else if (_searched)
+            {
+                @if (_results.Count == 0)
+                {
+                    <p class="empty-text">@Tr("V aktuálních letácích tvých obchodů nic není.")</p>
+                }
+                else
+                {
+                    <div class="detail-card">
+                        @foreach (var result in _results)
+                        {
+                            <div class="ingredient-row" @key="result.Offer.Id">
+                                <div style="flex:1; min-width:0;">
+                                    <div class="ingredient-name">@result.Offer.Name</div>
+                                    <div style="font-size:12px; color:var(--color-text-muted);">
+                                        @result.Offer.ShopName · @result.Offer.AmountText · @Tr("do") @result.Offer.ValidTo.ToLocalTime().ToString("d. M.")
+                                    </div>
+                                </div>
+                                <span class="ingredient-cost">
+                                    @if (result.Offer.OriginalPrice > result.Offer.Price)
+                                    {
+                                        <s style="color:var(--color-text-muted); font-weight:normal;">@result.Offer.OriginalPrice.ToString("0.##")</s>
+                                    }
+                                    @FormatPrice(result)
+                                </span>
+                                <button type="button" class="icon-btn" @onclick="() => OnToggleFavouriteAsync(result.Offer)">
+                                    @(_favouriteKeys.Contains(result.Offer.NameKey) ? "★" : "☆")
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+            else if (_favourites.Count > 0)
+            {
+                <h2 class="detail-section-title">@Tr("Oblíbené položky")</h2>
+                <div class="detail-card">
+                    @foreach (var favourite in _favourites)
+                    {
+                        <div class="ingredient-row" @key="favourite.Id">
+                            <span class="ingredient-name">@favourite.DisplayName</span>
+                            <button type="button" class="icon-btn" @onclick="() => OnRemoveFavouriteAsync(favourite)">★</button>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private string _query = string.Empty;
+    private string _amount = string.Empty;
+    private bool _isLoading;
+    private bool _searched;
+    private List<FlyerSearchResult> _results = [];
+    private List<FavouriteOffer> _favourites = [];
+    private HashSet<string> _favouriteKeys = [];
+
+    private static string Tr(string csText) => UiTranslator.Tr(csText);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadFavouritesAsync();
+    }
+
+    private async Task LoadFavouritesAsync()
+    {
+        _favourites = await App.Database.GetFavouriteOffersAsync();
+        _favouriteKeys = [.. _favourites.Select(f => f.NameKey)];
+    }
+
+    private static string FormatPrice(FlyerSearchResult result) =>
+        result.ByAmount ? $"{result.Cost:0.##} Kč" : $"{result.Offer.Price:0.##} Kč";
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await OnSearchAsync();
+    }
+
+    private async Task OnSearchAsync()
+    {
+        if (_isLoading || string.IsNullOrWhiteSpace(_query)) return;
+
+        _isLoading = true;
+        try
+        {
+            var shopIds = BudgetPlannerService.GetEnabledShopIds();
+            await App.Database.RefreshFlyersAsync(shopIds);
+            _results = await App.Database.SearchFlyerOffersAsync(_query, _amount, shopIds);
+            _searched = true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteError(AppErrorCodes.UiShops, "ShopSearch", "search failed", ex);
+            await DialogService.ShowAlertAsync(Tr("Chyba"), $"{Tr("Vyhledávání selhalo")}: {ex.Message}", "OK");
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task OnToggleFavouriteAsync(FlyerOffer offer)
+    {
+        if (!_favouriteKeys.Contains(offer.NameKey)) await EnsureNotificationPermissionAsync();
+
+        await App.Database.ToggleFavouriteOfferAsync(offer.Name);
+        await LoadFavouritesAsync();
+    }
+
+    private async Task OnRemoveFavouriteAsync(FavouriteOffer favourite)
+    {
+        await App.Database.ToggleFavouriteOfferAsync(favourite.DisplayName);
+        await LoadFavouritesAsync();
+    }
+
+    private static async Task EnsureNotificationPermissionAsync()
+    {
+        try
+        {
+            if (await Permissions.CheckStatusAsync<Permissions.PostNotifications>() != PermissionStatus.Granted)
+                await Permissions.RequestAsync<Permissions.PostNotifications>();
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteWarn(AppErrorCodes.FlyerProvider, "ShopSearch", $"notification permission failed: {ex.GetType().Name}");
+        }
+    }
+
+    private async Task OnBackClickedAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("mkNavigateBack");
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteWarn(AppErrorCodes.UiJs, "ShopSearch", $"mkNavigateBack failed: {ex.Message}");
+            NavigationManager.NavigateTo("/shops");
+        }
+    }
+}

@@ -170,6 +170,7 @@
     protected override async Task OnInitializedAsync()
     {
         BlazorShellPage.ShellAppeared += OnShellAppeared;
+        TabEvents.Activated += OnTabActivated;
         await LoadBookmarksAsync();
     }
 
@@ -357,8 +358,14 @@
         _showReorderOverlay = false;
     }
 
+    private void OnTabActivated(AppTab tab)
+    {
+        if (tab == AppTab.Bookmarks) OnShellAppeared();
+    }
+
     public void Dispose()
     {
         BlazorShellPage.ShellAppeared -= OnShellAppeared;
+        TabEvents.Activated -= OnTabActivated;
     }
 }

@@ -213,6 +213,10 @@ namespace MobilniKucharka.Services
         {
             string targetDir = FileSystem.AppDataDirectory;
 
+            // Staré spojení k DB nesmí přežít přepsání souboru
+            await CloseDatabaseAsync();
+            DeleteDatabaseSidecars(targetDir);
+
             await Task.Run(() =>
             {
                 using var zip = ZipFile.OpenRead(zipFilePath);
@@ -280,8 +284,41 @@ namespace MobilniKucharka.Services
                 }
             });
 
+            // Během rozbalování se DB mohla znovu otevřít
+            await CloseDatabaseAsync();
+            AppLog.WriteInfo("Backup", "import done, database connection closed");
+
             // Až po Task.Run (Preferences už jsou obnovené) a zpátky na UI vlákně
             PreferencesBackupService.ApplyRuntimeSideEffects();
+        }
+
+        private static async Task CloseDatabaseAsync()
+        {
+            try
+            {
+                await App.Database.CloseAsync();
+            }
+            catch (Exception ex)
+            {
+                AppLog.WriteWarn(AppErrorCodes.BackupImport, "Backup", $"db close failed: {ex.GetType().Name}");
+            }
+        }
+
+        // Zbytky žurnálu staré DB by se přehrály na novou
+        private static void DeleteDatabaseSidecars(string directory)
+        {
+            foreach (string suffix in new[] { "-wal", "-shm", "-journal" })
+            {
+                try
+                {
+                    string path = Path.Combine(directory, "kucharka.db3" + suffix);
+                    if (File.Exists(path)) File.Delete(path);
+                }
+                catch (Exception ex)
+                {
+                    AppLog.WriteWarn(AppErrorCodes.BackupImport, "Backup", $"sidecar delete failed: {ex.GetType().Name}");
+                }
+            }
         }
     }
 }

@@ -28,20 +28,27 @@ namespace MobilniKucharka.Services.Recipes
     {
         private readonly SpoonacularService _spoonacularService = new(dbPath);
 
-        public static async Task<List<ExternalRecipeSearchResult>> SearchAsync(string rawQuery, bool applyDietFilter, CancellationToken cancellationToken)
+        public static async Task<List<ExternalRecipeSearchResult>> SearchAsync(string rawQuery, bool applyDietFilter, IProgress<(double Value, string Label)>? progress, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(rawQuery)) return [];
 
+            progress?.Report((0.05, "Překládám dotaz..."));
             string englishQuery = await TranslateQueryToEnglishAsync(rawQuery.Trim());
             cancellationToken.ThrowIfCancellationRequested();
 
+            progress?.Report((0.25, "Hledám v tradičních receptech..."));
             List<string> userDiets = applyDietFilter ? ParseUserDiets() : [];
             var traditional = await SearchTraditionalAsync(rawQuery, englishQuery, userDiets);
             string cacheKey = $"{englishQuery.ToLowerInvariant()}|{string.Join(",", userDiets.OrderBy(d => d))}";
 
             var cached = await App.Database.GetCachedSearchResultsAsync(cacheKey);
-            if (cached != null) return [.. traditional, .. cached];
+            if (cached != null)
+            {
+                progress?.Report((1.0, "Hotovo"));
+                return [.. traditional, .. cached];
+            }
 
+            progress?.Report((0.4, "Hledám na internetu..."));
             var mealDbTask = SearchMealDbAsync(englishQuery, userDiets, cancellationToken);
             var spoonacularTask = SearchSpoonacularAsync(englishQuery, userDiets, cancellationToken);
 
@@ -51,10 +58,13 @@ namespace MobilniKucharka.Services.Recipes
             combined.AddRange(mealDbTask.Result);
             combined.AddRange(spoonacularTask.Result);
 
+            progress?.Report((0.8, "Překládám názvy..."));
             await TranslateResultNamesForDisplayAsync(combined);
 
+            progress?.Report((0.95, "Ukládám výsledky..."));
             await App.Database.SaveSearchResultsToCacheAsync(cacheKey, combined);
 
+            progress?.Report((1.0, "Hotovo"));
             return [.. traditional, .. combined];
         }
 
