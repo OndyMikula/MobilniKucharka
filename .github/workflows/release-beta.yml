@@ -66,7 +66,7 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
           cache-dependency-path: MobilniKucharka/MobilniKucharka.csproj
 
       - name: Cache .NET MAUI Android Workload
@@ -77,9 +77,9 @@ jobs:
           path: |
             C:\Program Files\dotnet\metadata\workloads
             C:\Program Files\dotnet\sdk-manifests
-          key: ${{ runner.os }}-maui-android-10.0-${{ hashFiles('MobilniKucharka/MobilniKucharka.csproj') }}
+          key: ${{ runner.os }}-maui-android-11.0-${{ hashFiles('MobilniKucharka/MobilniKucharka.csproj') }}
           restore-keys: |
-            ${{ runner.os }}-maui-android-10.0-
+            ${{ runner.os }}-maui-android-11.0-
 
       - name: Install MAUI Android workload
         if: steps.check.outputs.exists == 'false' && steps.cache-maui.outputs.cache-hit != 'true'
@@ -118,7 +118,7 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         shell: pwsh
         run: |
-          dotnet publish MobilniKucharka/MobilniKucharka.csproj -f net10.0-android -c Release `
+          dotnet publish MobilniKucharka/MobilniKucharka.csproj -f net11.0-android -c Release `
             -p:AndroidKeyStore=true `
             -p:AndroidSigningKeyStore=../release.keystore `
             -p:AndroidSigningKeyAlias=${{ secrets.ANDROID_KEY_ALIAS }} `
@@ -130,7 +130,7 @@ jobs:
         id: rename
         shell: pwsh
         run: |
-          $apkFile = Get-ChildItem -Path "MobilniKucharka/bin/Release/net10.0-android" -Filter "*Signed.apk" -Recurse | Select-Object -First 1
+          $apkFile = Get-ChildItem -Path "MobilniKucharka/bin/Release/net11.0-android" -Filter "*Signed.apk" -Recurse | Select-Object -First 1
           $newName = "MobilniKucharka-v${{ steps.version.outputs.version }}.apk"
           $newPath = Join-Path $apkFile.DirectoryName $newName
           Copy-Item $apkFile.FullName $newPath -Force
